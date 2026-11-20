@@ -10,7 +10,8 @@ Configurations:
   plain          unmodified Glucose 4.2.1, called as RLAF calls it (-rnd-freq=0.0 -K=0.1)
   rnd_init       the same with -rnd-init (random initial VSIDS activities)
   random_w       guided Glucose, weights w ~ LogNormal(0, 0.1) i.i.d. per variable, Glucose's default polarity
-  cms_gj_on      CryptoMiniSat 5 defaults: XOR recovery + Gauss-Jordan elimination
+  cms_gj_on      CryptoMiniSat 5 defaults: XOR recovery + Gauss-Jordan elimination (may switch itself off)
+  cms_gj_forced  the same with --autodisablegauss 0 (Gauss-Jordan never switched off)
   cms_gj_off     CryptoMiniSat 5 with --maxnummatrices 0 (XORs are still recovered, but no Gauss-Jordan matrix)
   policy=<ckpt>  guided Glucose with the policy's mode, as in evaluate_guided_solver.py (GIN checkpoints work too)
 
@@ -41,9 +42,9 @@ from src.model.model import load_checkpoint
 from src.policy import policy
 from src.solving.solver import SOLVER_BIN_PATHS, dimacs_from_file, stdout_to_results_dict
 
-BASELINES = ["plain", "rnd_init", "random_w", "cms_gj_on", "cms_gj_off"]
+BASELINES = ["plain", "rnd_init", "random_w", "cms_gj_on", "cms_gj_forced", "cms_gj_off"]
 GLUCOSE_PARAMS = ["-rnd-freq=0.0", "-K=0.1"]  # configs/config_train_rlaf.yaml and config_eval_*.yaml
-CMS_EXTRA = {"cms_gj_on": [], "cms_gj_off": ["--maxnummatrices", "0"]}
+CMS_EXTRA = {"cms_gj_on": [], "cms_gj_forced": ["--autodisablegauss", "0"], "cms_gj_off": ["--maxnummatrices", "0"]}
 SOLVED = {"SATISFIABLE", "UNSATISFIABLE"}
 
 
