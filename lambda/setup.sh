@@ -22,8 +22,8 @@ step() { [[ " $STEPS " == *" $1 "* ]]; }
 
 if step 1; then
 log "1/7 system packages"
-sudo apt-get update -qq
-sudo apt-get install -y -qq build-essential zlib1g-dev zstd curl git file > /dev/null
+sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq build-essential zlib1g-dev zstd curl git file > /dev/null
 nproc; free -g | head -2
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader || echo "nvidia-smi failed"
 fi
@@ -80,14 +80,15 @@ if [ -n "${DATA_TAR:-}" ] && [ ! -d data/paper/train22 ]; then
   tar -C data -xf "$DATA_TAR"   # .tar.zst / .tar.gz both work with GNU tar
 elif [ -n "${GENERATE_DATA:-}" ] && [ ! -d data/paper/train22 ]; then
   # Grain-of-Salt (GPL-3.0) with the RLAF paper's commands (src/datasets/generate_crypto.sh), same seeds
-  sudo apt-get install -y -qq cmake libboost-program-options-dev libboost-filesystem-dev libboost-system-dev \
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq cmake libboost-program-options-dev libboost-filesystem-dev libboost-system-dev \
     libgmp-dev > /dev/null
   GOS="$HOME/grainofsalt"
   [ -d "$GOS" ] || git clone -q https://github.com/msoos/grainofsalt.git "$GOS"
   git -C "$GOS" checkout -q 3d3d5331b6ccd1c5facd6fdba7b5dde78dd3859b
-  # same one-line portability fixes as the macOS build (harmless with GCC)
+  # portability: <bits/stl_pair.h> is libstdc++-internal; the unused <ext/hash_set> is deprecated and was the
+  # only include that brought glibc's `uint` typedef into xor_computer.h (sys/types.h provides it directly)
   sed -i 's|#include <bits/stl_pair.h>|#include <utility>|' "$GOS"/generator/{extendedmonomial.h,monomial.h,equationstosat.h}
-  sed -i 's|#include <ext/hash_set>|#include <unordered_set>|' "$GOS"/generator/xor_computer.h
+  sed -i 's|#include <ext/hash_set>|#include <sys/types.h>|' "$GOS"/generator/xor_computer.h
   cmake -S "$GOS" -B "$GOS/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DCMAKE_C_FLAGS="-std=gnu89 -w" > /dev/null
   make -C "$GOS/build" -j"$(nproc)" > /dev/null
