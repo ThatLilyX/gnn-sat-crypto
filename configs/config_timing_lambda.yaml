@@ -4,8 +4,9 @@
 # Writes runs/<model_name>/timing.csv (per iteration: phase times, peak RAM, peak GPU memory) and
 # timing_summary.json (means and the projected time of a full K=2000 run).
 #
-#   cd RLAF && WANDB_MODE=offline python train_rlaf.py --config-name config_timing_lambda
-#   (GIN: add  model.aggr=gin model_name=timing_crypto22_gin)
+#   cd RLAF && WANDB_MODE=offline python -u train_rlaf.py --config-name config_timing_lambda 2>&1 | tee runs/timing_mean.log
+#   (GIN: add  model.aggr=gin model_name=timing_crypto22_gin, log to runs/timing_gin.log)
+# -u keeps the log current when stdout is not a terminal (tee, nohup, tmux logging).
 
 defaults:
   - config_train_rlaf
