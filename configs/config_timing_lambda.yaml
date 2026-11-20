@@ -1,0 +1,40 @@
+# @package _global_
+
+# Timing run: 20 GRPO iterations at the paper's CRYPTO scale on a 1x A10 Lambda instance (30 vCPUs, 226 GiB RAM).
+# Writes runs/<model_name>/timing.csv (per iteration: phase times, peak RAM, peak GPU memory) and
+# timing_summary.json (means and the projected time of a full K=2000 run).
+#
+#   cd RLAF && WANDB_MODE=offline python train_rlaf.py --config-name config_timing_lambda
+#   (GIN: add  model.aggr=gin model_name=timing_crypto22_gin)
+
+defaults:
+  - config_train_rlaf
+  - _self_
+
+model_name: timing_crypto22_mean
+
+# Paper, Table 3 (CRYPTO, Glucose): K=2000, N=100, M=40, S=50, clip 0.2, KL 0.1, lr 5e-5, batch 20, d=256, L=10
+training:
+  iterations: 20          # K for this timing run; the projection uses full_run_iterations
+  cnf_per_iter: 100       # N
+  num_samples: 40         # M
+  steps_per_iter: 50      # S
+  clip_ratio: 0.2
+  kl_penalty: 0.1
+  use_amp: True
+full_run_iterations: 2000
+
+dataset:
+  train_path: "data/paper/train22/*.cnf"   # 20,000 x CRYPTO(22), seed 0
+  val_path: "data/paper/val22/*.cnf"       # 200 x CRYPTO(22), seed 1
+
+solver:
+  solver: glucose
+  num_workers: 28         # 30 vCPUs; leave two for the main process
+
+val_interval: 5           # as in the full run, so validation cost is measured
+ckpt_interval: null       # only best.pt
+
+optim:
+  lr: 5e-5
+  weight_decay: 0.0
