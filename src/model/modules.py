@@ -26,6 +26,27 @@ def aggregate(adj: SparseTensor, x: Tensor, aggr: str | list[str]):
         return torch.cat(result, dim=1)
 
 
+def cached_adjacency(data: HeteroData) -> tuple[SparseTensor, SparseTensor]:
+    """
+    Clause -> literal and literal -> clause adjacency as SparseTensors (memory-efficient aggregation).
+    Built in the first layer and cached on the batch for the following layers.
+    """
+    if "cls_adj" in data["cls", "lit"]:
+        cls_adj = data["cls", "lit"].cls_adj
+    else:
+        edge_index = data["cls", "lit"].edge_index
+        size = (data["cls"].num_nodes, data["lit"].num_nodes)
+        cls_adj = SparseTensor.from_edge_index(edge_index, sparse_sizes=size)
+        data["cls", "lit"].cls_adj = cls_adj
+
+    if "lit_adj" in data["cls", "lit"]:
+        lit_adj = data["cls", "lit"].lit_adj
+    else:
+        lit_adj = cls_adj.t()
+        data["cls", "lit"].lit_adj = lit_adj
+    return cls_adj, lit_adj
+
+
 class GNNLayer(nn.Module):
 
     def __init__(self, channels: int, aggr: str | list[str], dropout: float = 0.0):
@@ -61,15 +82,7 @@ class GNNLayer(nn.Module):
         :param data:
         :return:
         """
-        # Convert literal -> clause adjacency matrix to a SparseTensor for memory efficient aggregation.
-        # The SparseTensor is cached for the following layers.
-        if "cls_adj" in data["cls", "lit"]:
-            cls_adj = data["cls", "lit"].cls_adj
-        else:
-            edge_index = data["cls", "lit"].edge_index
-            size = (data["cls"].num_nodes, data["lit"].num_nodes)
-            cls_adj = SparseTensor.from_edge_index(edge_index, sparse_sizes=size)
-            data["cls", "lit"].cls_adj = cls_adj
+        cls_adj, lit_adj = cached_adjacency(data)
 
         # literal -> clause message pass
         z_cls = [h_cls, aggregate(cls_adj, h_lit, self.aggr)]
@@ -77,18 +90,62 @@ class GNNLayer(nn.Module):
         h_cls = h_cls + self.cls_up(z_cls)
         h_cls = self.cls_norm(h_cls)
 
-        # Cache clause -> literal adjacency matrix as SparseTensor.
-        if "lit_adj" in data["cls", "lit"]:
-            lit_adj = data["cls", "lit"].lit_adj
-        else:
-            lit_adj = cls_adj.t()
-            data["cls", "lit"].lit_adj = lit_adj
-
         # clause -> literal message pass
         z_lit = [h_lit, flip_lit_emb(h_lit), aggregate(lit_adj, h_cls, self.aggr)]
         z_lit = torch.cat(z_lit, dim=1)
         h_lit = h_lit + self.lit_up(z_lit)
         h_lit = self.lit_norm(h_lit)
+
+        return h_lit, h_cls
+
+
+class GINLayer(nn.Module):
+    """
+    GIN variant of GNNLayer (Xu et al., ICLR 2019, GIN-eps), selected with `model.aggr=gin`.
+
+    Neighbours are summed, and a node's own embedding enters as (1 + eps) * h + sum(neighbours), with one learnable
+    eps per node type (initialised at 0), instead of being concatenated with the mean of the neighbours. Everything
+    else is the same as GNNLayer: a residual update per node type through a 2-layer SiLU MLP, then LayerNorm, and the
+    negated literal's embedding as a separate input to the literal update.
+    """
+
+    def __init__(self, channels: int, dropout: float = 0.0):
+        super(GINLayer, self).__init__()
+        self.channels = channels
+        self.dropout = dropout
+
+        self.eps_cls = nn.Parameter(torch.zeros(1))
+        self.eps_lit = nn.Parameter(torch.zeros(1))
+
+        self.lit_norm = nn.LayerNorm(channels)
+        self.cls_norm = nn.LayerNorm(channels)
+
+        # input: [(1 + eps) * h_lit + sum of its clauses, h_negated_lit]
+        self.lit_up = nn.Sequential(
+            nn.Linear(2 * channels, channels),
+            nn.SiLU(),
+            nn.Dropout(dropout, inplace=True),
+            nn.Linear(channels, channels),
+        )
+        # input: (1 + eps) * h_cls + sum of its literals
+        self.cls_up = nn.Sequential(
+            nn.Linear(channels, channels),
+            nn.SiLU(),
+            nn.Dropout(dropout, inplace=True),
+            nn.Linear(channels, channels),
+        )
+
+    def forward(self, h_lit, h_cls, data: HeteroData) -> tuple[Tensor, Tensor]:
+        cls_adj, lit_adj = cached_adjacency(data)
+
+        # literal -> clause message pass
+        z_cls = (1 + self.eps_cls) * h_cls + torch_sparse.matmul(cls_adj, h_lit, reduce="sum")
+        h_cls = self.cls_norm(h_cls + self.cls_up(z_cls))
+
+        # clause -> literal message pass
+        z_lit = (1 + self.eps_lit) * h_lit + torch_sparse.matmul(lit_adj, h_cls, reduce="sum")
+        z_lit = torch.cat([z_lit, flip_lit_emb(h_lit)], dim=1)
+        h_lit = self.lit_norm(h_lit + self.lit_up(z_lit))
 
         return h_lit, h_cls
 
