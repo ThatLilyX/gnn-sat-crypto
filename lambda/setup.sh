@@ -134,5 +134,8 @@ if step 7; then
   grep -E "Using device|Solved|Optimized|timing:" runs/lambda_setup_check.log
 fi
 
-log "done. Timing run (~20 iterations at paper scale):"
-echo "  source .venv/bin/activate && WANDB_MODE=offline python train_rlaf.py --config-name config_timing_lambda"
+log "done. Timing runs (20 iterations at paper scale each; see configs/config_timing_lambda.yaml):"
+echo "  source .venv/bin/activate && mkdir -p runs"
+echo "  WANDB_MODE=offline python -u train_rlaf.py --config-name config_timing_lambda 2>&1 | tee runs/timing_mean.log"
+echo "  WANDB_MODE=offline python -u train_rlaf.py --config-name config_timing_lambda model.aggr=gin \\"
+echo "    model_name=timing_crypto22_gin 2>&1 | tee runs/timing_gin.log"
