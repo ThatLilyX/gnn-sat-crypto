@@ -27,14 +27,29 @@ class DimacsCNFDataset(Dataset):
             self,
             path: str,
             transform: Optional[Callable] = None,
+            keep_clauses: bool = True,
     ):
         """
         :param path: A pattern or directory path pointing to DIMACS CNF files.
         :param transform: An optional PyG transform to apply to each graph.
+        :param keep_clauses: Keep the parsed clause lists (cnf_dict, cnf_list) after building the graphs. They take
+            about twice the memory of the graphs (~1.5 MB per CRYPTO(22) instance) and are only needed when solver
+            workers get clause lists instead of file paths (compute_solver_stats(..., pass_paths=False)).
         """
         super().__init__()
         self.path = path
         self.transform = transform
+
+        if not keep_clauses:
+            # Parse and convert one file at a time, so the clause lists are never all in memory at once.
+            files = self._list_dimacs_files(self.path)
+            self.id_to_file = {i: fn for i, fn in enumerate(files)}
+            self.cnf_dict, self.cnf_list = None, None
+            self.data_list = [
+                self._to_pyg(i, CNF(from_file=fn))
+                for i, fn in enumerate(tqdm(files, desc=f"Loading and converting DIMACS files from '{path}'"))
+            ]
+            return
 
         # 1) Load CNFs from the specified path
         self.cnf_dict = self._load_dimacs_files(self.path)
@@ -44,12 +59,17 @@ class DimacsCNFDataset(Dataset):
         self.cnf_list = [self.cnf_dict[self.id_to_file[i]] for i in range(len(self.cnf_dict))]
         self.data_list = self._convert_to_pyg()
 
-    def _load_dimacs_files(self, path: str) -> dict[str, CNF]:
-        """ Loads .dimacs files from the given path (glob pattern). """
+    @staticmethod
+    def _list_dimacs_files(path: str) -> list[str]:
         files = list(glob(path))
         files.sort()
         if not files:
             raise ValueError(f"No DIMACS files found for path/pattern: {path}")
+        return files
+
+    def _load_dimacs_files(self, path: str) -> dict[str, CNF]:
+        """ Loads .dimacs files from the given path (glob pattern). """
+        files = self._list_dimacs_files(path)
 
         cnf_dict = {}
         for f in tqdm(files, desc=f"Loading DIMACS files from '{path}'"):
@@ -62,14 +82,17 @@ class DimacsCNFDataset(Dataset):
 
         data_list = []
         for i, cnf in tqdm(enumerated_cnfs, desc="Converting CNFs to PyG"):
-            data = cnf_to_pyg(f=cnf.clauses, num_var=cnf.nv)
-            # Optionally apply a transform
-            if self.transform is not None:
-                data = self.transform(data)
-            # Store the index as a tensor
-            data.cnf_id = torch.tensor(i, dtype=torch.long)
-            data_list.append(data)
+            data_list.append(self._to_pyg(i, cnf))
         return data_list
+
+    def _to_pyg(self, i: int, cnf: CNF) -> HeteroData:
+        data = cnf_to_pyg(f=cnf.clauses, num_var=cnf.nv)
+        # Optionally apply a transform
+        if self.transform is not None:
+            data = self.transform(data)
+        # Store the index as a tensor
+        data.cnf_id = torch.tensor(i, dtype=torch.long)
+        return data
 
     def __getitem__(self, idx: int) -> HeteroData:
         return self.data_list[idx]

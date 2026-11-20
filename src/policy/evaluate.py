@@ -1,3 +1,4 @@
+import os
 import time
 from joblib import Parallel, delayed
 from typing import Any, Literal
@@ -12,7 +13,7 @@ from torch_geometric.utils import unbatch
 from src.data.dataset import DimacsCNFDataset
 
 from src.model.model import GNN
-from src.solving.solver import solve_cnf
+from src.solving.solver import solve_cnf, solve_cnf_file
 import src.policy.policy as policy
 
 
@@ -179,7 +180,10 @@ def var_params_from_target_prediction(
 
 def solver_pool_fn(args: tuple) -> dict:
     cnf_idx, assign_idx, cnf, var_params, solver_params = args
-    stats_dict = solve_cnf(cnf.clauses, var_params, **solver_params)
+    if isinstance(cnf, str):
+        stats_dict = solve_cnf_file(cnf, var_params, **solver_params)
+    else:
+        stats_dict = solve_cnf(cnf.clauses, var_params, **solver_params)
     stats_dict["cnf_id"] = cnf_idx
     stats_dict["sample_id"] = assign_idx
     return stats_dict
@@ -189,6 +193,7 @@ def compute_solver_stats(
         dataset: DimacsCNFDataset,
         data_list: list[HeteroData],
         num_workers: int = 8,
+        pass_paths: bool = True,
         **solver_params: Any,
 ) -> pd.DataFrame:
     """
@@ -196,16 +201,21 @@ def compute_solver_stats(
     :param dataset: Underlying CNF dataset.
     :param data_list: List of HeteroData objects containing variable parameterizations.
     :param num_workers: Number of CPU cores to use for solving.
+    :param pass_paths: Send workers the CNF file path (they read the file) instead of the pickled clause list.
+        Same solver input and results, much less parent-side work per call. False restores the original behaviour.
     :param solver_params: Additional solver parameters (only used for glucose).
     :return: A pandas DataFrame containing solver run statistics.
     """
+
+    if not pass_paths and dataset.cnf_list is None:
+        raise ValueError("pass_paths=False needs a dataset built with keep_clauses=True")
 
     def iter_inputs():
         for data in data_list:
             cnf_id = data.cnf_id.item()
             var_params_all = data["var"].var_params.numpy()
             for j in range(var_params_all.shape[1]):
-                cnf = dataset.cnf_list[cnf_id]
+                cnf = os.path.abspath(dataset.id_to_file[cnf_id]) if pass_paths else dataset.cnf_list[cnf_id]
                 var_params = var_params_all[:, j]
                 args = (cnf_id, j, cnf, var_params, solver_params)
                 yield args

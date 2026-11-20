@@ -90,9 +90,12 @@ def main(cfg: DictConfig):
         transform = AddNodeFeatures()
         model = init_model(cfg, transform)
 
+    # Solver workers read the CNF files themselves (compute_solver_stats passes paths), so the parsed clause
+    # lists are not kept: ~1.5 MB per CRYPTO(22) instance, about 30 GB for the paper's 20K training set.
     dataset_train = DimacsCNFDataset(
         path=cfg.dataset.train_path,
         transform=transform,
+        keep_clauses=False,
     )
     loader_train = DataLoader(
         dataset=dataset_train,
@@ -104,6 +107,7 @@ def main(cfg: DictConfig):
     dataset_val = DimacsCNFDataset(
         path=cfg.dataset.val_path,
         transform=transform,
+        keep_clauses=False,
     )
     loader_val = DataLoader(
         dataset=dataset_val,
