@@ -110,6 +110,6 @@ def load_checkpoint(ckpt_path: str, **model_kwargs) -> tuple[GNN, AddNodeFeature
 
     model = init_model(cfg, transform, **model_kwargs)
 
-    state_dict = torch.load(ckpt_path)
+    state_dict = torch.load(ckpt_path, map_location="cpu")  # lets GPU-trained checkpoints load on a Mac
     model.load_state_dict(state_dict)
     return model, transform, cfg
