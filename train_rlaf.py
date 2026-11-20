@@ -15,6 +15,7 @@ from src.data.dataset import DimacsCNFDataset, RLTrainingDataset
 from src.policy.evaluate import sample_var_params, compute_solver_stats
 from src.model.model import GNN, init_model
 from src.data.transform import AddNodeFeatures
+from src.profiling import RunProfiler
 
 from src.training.dpo import train_dpo
 from src.training.grpo import train_grpo, get_grpo_advantage
@@ -84,6 +85,14 @@ def main(cfg: DictConfig):
         config=OmegaConf.to_container(cfg),
     )
 
+    # per-phase wall times, peak RAM and GPU memory -> <model_dir>/timing.csv and timing_summary.json
+    profiler = RunProfiler(
+        model_dir=cfg.model_dir,
+        iterations=cfg.training.iterations,
+        val_interval=cfg.val_interval,
+        full_run_iterations=OmegaConf.select(cfg, "full_run_iterations", default=2000),
+    )
+
     if cfg.from_checkpoint is not None:
         model, transform, _ = load_checkpoint(cfg.from_checkpoint)
     else:
@@ -92,11 +101,13 @@ def main(cfg: DictConfig):
 
     # Solver workers read the CNF files themselves (compute_solver_stats passes paths), so the parsed clause
     # lists are not kept: ~1.5 MB per CRYPTO(22) instance, about 30 GB for the paper's 20K training set.
+    profiler.mark("model_init")
     dataset_train = DimacsCNFDataset(
         path=cfg.dataset.train_path,
         transform=transform,
         keep_clauses=False,
     )
+    profiler.mark("load_train")
     loader_train = DataLoader(
         dataset=dataset_train,
         batch_size=cfg.loader.batch_size,
@@ -109,6 +120,7 @@ def main(cfg: DictConfig):
         transform=transform,
         keep_clauses=False,
     )
+    profiler.mark("load_val")
     loader_val = DataLoader(
         dataset=dataset_val,
         batch_size=cfg.loader.batch_size,
@@ -147,6 +159,7 @@ def main(cfg: DictConfig):
     global_step = 0
     for iteration in range(cfg.training.iterations):
         print(f" ----------------------- {'GRPO' if cfg.method == 'grpo' else 'DPO'} Iteration {iteration} ----------------------- ")
+        profiler.start_iteration()
 
         # validate if necessary
         if iteration % cfg.val_interval == 0:
@@ -181,6 +194,7 @@ def main(cfg: DictConfig):
                 print("Saving new best checkpoint")
                 save_model(model, cfg, "best")
                 best_score = score
+            profiler.mark("val")
 
         data_list_train = sample_var_params(
             model=model,
@@ -190,6 +204,7 @@ def main(cfg: DictConfig):
             device=device,
             scale_sigma=cfg.scale_sigma,
         )
+        profiler.mark("sample")
 
         solver_stats = compute_solver_stats(
             dataset=dataset_train,
@@ -198,6 +213,7 @@ def main(cfg: DictConfig):
             solver=cfg.solver.solver,
             **cfg.solver.params,
         )
+        profiler.mark("solve")
 
         log_solver_metrics(
             solver_stats=solver_stats,
@@ -229,6 +245,7 @@ def main(cfg: DictConfig):
             num_workers=cfg.loader.num_workers,
             shuffle=True
         )
+        profiler.mark("build")
 
         if cfg.method == "grpo":
             global_step = train_grpo(
@@ -258,11 +275,17 @@ def main(cfg: DictConfig):
                 use_amp=cfg.training.use_amp,
                 scale_sigma=cfg.scale_sigma,
             )
+        profiler.mark("update")
 
         if cfg.ckpt_interval is not None and iteration % cfg.ckpt_interval == 0:
             print(f"Saving checkpoint at iteration {iteration}")
             save_model(model, cfg, f"iter={iteration}")
+        profiler.mark("ckpt")
 
+        timing = profiler.end_iteration(iteration, num_solver_calls=len(solver_stats))
+        wandb.log({f"timing/{k}": v for k, v in timing.items() if k != "iteration"}, step=global_step)
+
+    profiler.finish()
     wandb.finish()
 
 
