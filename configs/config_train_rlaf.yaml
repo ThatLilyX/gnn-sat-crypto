@@ -39,7 +39,7 @@ solver:
 model:
   channels: 256
   num_layers: 10
-  aggr: [mean]
+  aggr: [mean]   # paper; `model.aggr=gin` swaps in GINLayer (sum + learnable-eps update), all else unchanged
   feature_encoder: mlp
   dropout: 0.0
 

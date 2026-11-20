@@ -7,7 +7,7 @@ from torch_geometric.data import HeteroData
 from omegaconf import DictConfig, OmegaConf
 
 from src.data.transform import AddNodeFeatures
-from src.model.modules import GNNLayer, FeatureEncoder, SinusoidalNumericalEncoder
+from src.model.modules import GNNLayer, GINLayer, FeatureEncoder, SinusoidalNumericalEncoder
 
 
 class GNN(nn.Module):
@@ -30,6 +30,7 @@ class GNN(nn.Module):
         :param num_layers: Number of message passing layers
         :param out_dim: node-level output dimension
         :param aggr: Message aggregation function either mean, max, or sum. If a list is provided, than multiple types of aggregation are performed in parallel.
+            "gin" selects GINLayer instead (sum aggregation with a GIN-eps update, Xu et al. 2019); the paper uses ["mean"].
         :param feature_encoder: Type of node feature encoder. Either "mlp" for a simple perceptron or "sin" for a sinusoidal numerical encoder.
         :param dropout: Dropout probability
         :param var_output: If true, the output will be per variable. If false, the output will be per literal, which is useful for our supervised tasks like backbone prediction.
@@ -52,9 +53,14 @@ class GNN(nn.Module):
         else:
             raise ValueError(f"Unknown feature encoder type {feature_encoder}")
 
-        self.layers = nn.ModuleList([
-            GNNLayer(channels=channels, aggr=aggr, dropout=dropout) for _ in range(num_layers)
-        ])
+        if aggr in ("gin", ["gin"]):
+            self.layers = nn.ModuleList([
+                GINLayer(channels=channels, dropout=dropout) for _ in range(num_layers)
+            ])
+        else:
+            self.layers = nn.ModuleList([
+                GNNLayer(channels=channels, aggr=aggr, dropout=dropout) for _ in range(num_layers)
+            ])
 
         self.var_output = var_output
         if self.var_output:
@@ -94,7 +100,7 @@ def init_model(cfg: DictConfig, transform: AddNodeFeatures, **model_kwargs) -> G
         channels=cfg.model.channels,
         feat_dim=transform.lit_dim(),
         num_layers=cfg.model.num_layers,
-        aggr=OmegaConf.to_container(cfg.model.aggr),
+        aggr=OmegaConf.to_container(cfg.model.aggr) if OmegaConf.is_config(cfg.model.aggr) else cfg.model.aggr,
         feature_encoder=cfg.model.feature_encoder,
         dropout=cfg.model.dropout if "dropout" in cfg.model else 0.0,
         **model_kwargs,
