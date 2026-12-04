@@ -1,0 +1,19 @@
+  hitag2-20-56-8-0x17a234eadcae86-3.cnf: share p=1 0.06, w range [0.986, 0.988]
+  hitag2-20-56-8-0x28622a0b826e73-1.cnf: share p=1 0.06, w range [0.986, 0.988]
+  hitag2-20-56-8-0x41258f5ada280f-2.cnf: share p=1 0.06, w range [0.986, 0.988]
+  hitag2-20-56-8-0x57ec8f53bbeff6-10.cnf: share p=1 0.07, w range [0.986, 0.988]
+  hitag2-20-56-8-0xaed62188b5c910-7.cnf: share p=1 0.06, w range [0.986, 0.988]
+  hitag2-20-56-8-0xc13d0fc86f1d24-4.cnf: share p=1 0.07, w range [0.986, 0.988]
+  hitag2-20-56-8-0xc2e2a2953b3491-6.cnf: share p=1 0.06, w range [0.986, 0.988]
+  hitag2-20-56-8-0xdb11ae1bba3e87-9.cnf: share p=1 0.06, w range [0.986, 0.988]
+  hitag2-20-56-8-0xde70593c12c11b-8.cnf: share p=1 0.05, w range [0.986, 0.988]
+  hitag2-20-56-8-0xf0b5d1e6e68e4a-5.cnf: share p=1 0.06, w range [0.986, 0.988]
+
+| config | mean decisions | vs plain (mean per-instance ratio) |
+|---|---|---|
+| plain | 42,408 | 1.00x |
+| policy (p,w) | 6,214 | 0.15x |
+| policy p, w=1 | 42,408 | 1.00x |
+| p=0, policy w | 5,929 | 0.14x |
+| random p, w=1 (x5) | 42,693 | 1.01x |
+| p=0, random w (x5) | 11,877 | 0.29x |

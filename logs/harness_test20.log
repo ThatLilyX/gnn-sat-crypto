@@ -1,0 +1,16 @@
+[policy-smoke_crypto22_try1-iter=1] GNN forward on CPU: mean 0.248 s per instance
+[policy-smoke_crypto22_gin-iter=1] GNN forward on CPU: mean 0.244 s per instance
+| config | runs | timeouts | mean decisions | median decisions | mean wall s | median wall s | mean solver CPU s | decisions / plain | wall / plain | fewer decisions than plain |
+|---|---|---|---|---|---|---|---|---|---|---|
+| plain | 500 | 0 | 45,692 | 36,894 | 0.918 | 0.621 | 0.903 | 1.00x | 1.00x | 0% |
+| rnd_init | 500 | 0 | 11,983 | 9,938 | 0.188 | 0.145 | 0.175 | 0.26x | 0.20x | 100% |
+| random_w | 500 | 0 | 11,117 | 8,484 | 0.169 | 0.124 | 0.152 | 0.24x | 0.18x | 100% |
+| cms_gj_on | 500 | 0 | 10,908 | 10,324 | 0.398 | 0.394 | 0.391 | 0.24x | 0.43x | 99% |
+| cms_gj_off | 500 | 0 | 10,897 | 10,843 | 0.393 | 0.387 | 0.383 | 0.24x | 0.43x | 100% |
+| policy-smoke_crypto22_gin-iter=1 | 500 | 0 | 5,839 | 4,973 | 0.123 | 0.112 | 0.075 | 0.13x | 0.13x | 100% |
+| policy-smoke_crypto22_try1-iter=1 | 500 | 0 | 5,507 | 4,698 | 0.120 | 0.110 | 0.068 | 0.12x | 0.13x | 100% |
+
+100 instances x seeds [1, 2, 3, 4, 5]. Wall = one solver process per run (start-up, parsing, solving), runs executed in parallel. Ratios are ratios of means over the same (instance, seed) pairs. CryptoMiniSat counts decisions differently from Glucose, so compare it on time.
+policy-smoke_crypto22_gin-iter=1: GNN forward (CPU, batch size 1) adds 0.244 s per instance on top of the solver time.
+policy-smoke_crypto22_try1-iter=1: GNN forward (CPU, batch size 1) adds 0.248 s per instance on top of the solver time.
+

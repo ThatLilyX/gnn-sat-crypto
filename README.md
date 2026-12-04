@@ -1,3 +1,27 @@
+# GNN architectures for SAT-solver guidance on cryptanalysis (CS224W, Fall 2026)
+
+Lihua (Lily) Xiong's Stanford CS224W course project. It compares GNN architectures for guiding the Glucose
+SAT solver on HiTag2 key-recovery instances. See [`PLAN.md`](PLAN.md) for the plan and
+[`notes/SETUP_NOTES.md`](notes/SETUP_NOTES.md) for setup, measurements and findings so far.
+
+Built on **RLAF** by Jan Tönshoff and Martin Grohe, *Learning from Algorithm Feedback: One-Shot SAT Solver
+Guidance with GNNs* (ICLR 2026, [arXiv:2505.16053](https://arxiv.org/abs/2505.16053)),
+[toenshoff/RLAF](https://github.com/toenshoff/RLAF), MIT license (see `LICENSE`). Upstream history is kept
+on `main`; this project's work is on `variants`.
+
+| Path | What |
+|---|---|
+| `src/model/modules.py` | GNN layers, including the GIN variant (`model.aggr=gin`) |
+| `eval_harness.py` | Solver-only evaluation: plain Glucose, `-rnd-init`, random weights, CryptoMiniSat |
+| `tools/` | `wl_refine.py` (1-WL colour refinement), `count_xors.py` |
+| `scripts/` | Benchmarks, data generation and macOS builds; run from the repo root |
+| `lambda/` | Linux GPU instance setup |
+| `logs/` | Logs behind the numbers in `notes/SETUP_NOTES.md` |
+
+---
+
+*Upstream README follows.*
+
 ## RLAF
 
 ## Setup

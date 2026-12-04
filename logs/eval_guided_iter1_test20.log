@@ -1,0 +1,12 @@
+  state_dict = torch.load(ckpt_path, map_location="cpu")  # lets GPU-trained checkpoints load on a Mac
+{'cpu-lim': 36000, 'rnd-freq': 0.0, 'K': 0.1}
+Solved 10 formulas in 0.85 seconds
+Metrics: 
+decisions: 6213.70
+conflicts: 5759.00
+propagations: 291472.50
+restarts: 1.00
+CPU time: 0.07
+GPU time: 2.24
+time: 2.31
+python evaluate_guided_solver.py  'dataset.eval_path=data/smoke/test20/*.cnf'  23.59s user 28.09s system 710% cpu 7.279 total

@@ -1,0 +1,3 @@
+# cd RLAF && python ../scripts/dataset_ram.py "data/paper/train22/*.cnf" --num 2000   (2026-11-20, M4 Max)
+keep_clauses=True: 2000 CNFs, +2.66 MB RSS per CNF, 8.1 ms per CNF to load -> about 53 GB and 2.7 min for 20,000 CNFs
+keep_clauses=False: 2000 CNFs, +0.89 MB RSS per CNF, 6.9 ms per CNF to load -> about 18 GB and 2.3 min for 20,000 CNFs

@@ -1,0 +1,123 @@
+wandb: Tracking run with wandb version 0.31.1
+wandb: W&B syncing is set to `offline` in this directory. Run `wandb online` or set WANDB_MODE=online to enable cloud syncing.
+wandb: Run data is saved locally in /Users/lilyxiong/Coding/cs224w-rlaf/RLAF/wandb/offline-run-20261120_110616-uy2mk5rv
+wandb: View this run in the terminal with `wandb leet`
+method: grpo
+model_name: smoke_crypto22_gin
+model_dir: runs/smoke_crypto22_gin
+from_checkpoint: null
+val_interval: 1
+ckpt_interval: 1
+training:
+  iterations: 2
+  cnf_per_iter: 20
+  steps_per_iter: 50
+  clip_ratio: 0.2
+  beta: 1.0
+  kl_penalty: 0.1
+  target_stat: decisions
+  num_samples: 40
+  use_amp: true
+dataset:
+  train_path: data/smoke/train22/*.cnf
+  val_path: data/smoke/val22/*.cnf
+solver:
+  solver: glucose
+  num_workers: 12
+  params:
+    cpu-lim: 60
+    rnd-freq: 0.0
+    K: 0.1
+model:
+  channels: 256
+  num_layers: 10
+  aggr: gin
+  feature_encoder: mlp
+  dropout: 0.0
+scale_sigma: 0.1
+loader:
+  batch_size: 20
+  num_workers: 0
+optim:
+  lr: 5.0e-05
+  weight_decay: 0.0
+wandb:
+  project: RLAF
+  name: smoke_crypto22_gin
+work_dir: /Users/lilyxiong/Coding/cs224w-rlaf/RLAF
+data_dir: data
+seed: 0
+
+Loading DIMACS files from 'data/smoke/train22/*.cnf':   0%|          | 0/20 [00:00<?, ?it/s]Loading DIMACS files from 'data/smoke/train22/*.cnf': 100%|██████████| 20/20 [00:00<00:00, 242.83it/s]
+Converting CNFs to PyG:   0%|          | 0/20 [00:00<?, ?it/s]Converting CNFs to PyG: 100%|██████████| 20/20 [00:00<00:00, 202.77it/s]
+Loading DIMACS files from 'data/smoke/val22/*.cnf':   0%|          | 0/5 [00:00<?, ?it/s]Loading DIMACS files from 'data/smoke/val22/*.cnf': 100%|██████████| 5/5 [00:00<00:00, 461.14it/s]
+Converting CNFs to PyG:   0%|          | 0/5 [00:00<?, ?it/s]Converting CNFs to PyG: 100%|██████████| 5/5 [00:00<00:00, 207.13it/s]
+Using device cpu
+Saving checkpoint at iteration 0
+ ----------------------- GRPO Iteration 0 ----------------------- 
+Solved 5 formulas in 2.61 seconds
+Solver metrics at iteration 0 (val): 
+val/decisions: 14627.80
+val/conflicts: 13941.00
+val/propagations: 626211.60
+val/restarts: 1.00
+val/CPU time: 0.21
+Saving new best checkpoint
+Solved 800 formulas in 5.52 seconds
+Solver metrics at iteration 0 (train): 
+train/decisions: 2979.21
+train/conflicts: 2754.40
+train/propagations: 119544.46
+train/restarts: 1.00
+train/CPU time: 0.04
+Optimized model for 50 steps (553.86 seconds)
+Saving checkpoint at iteration 0
+ ----------------------- GRPO Iteration 1 ----------------------- 
+wandb: 
+wandb: Run history:
+wandb:        global_step ▁█
+wandb:          iteration ▁█
+wandb:     train/CPU time ▁█
+wandb:            train/L ▁█
+wandb:    train/conflicts ▁█
+wandb:    train/decisions ▁█
+wandb:      train/entropy █▁
+wandb:       train/kl_div ▁█
+wandb:           train/lr ▁█
+wandb: train/propagations ▁█
+wandb:                 +6 ...
+wandb: 
+wandb: Run summary:
+wandb:        global_step 50
+wandb:          iteration 1
+wandb:     train/CPU time 0.05406
+wandb:            train/L 0.02385
+wandb:    train/conflicts 2837.77625
+wandb:    train/decisions 3068.2125
+wandb:      train/entropy -104.41337
+wandb:       train/kl_div 0.01714
+wandb:           train/lr 2e-05
+wandb: train/propagations 123022.43
+wandb:                 +6 ...
+wandb: 
+wandb: You can sync this run to the cloud by running:
+wandb: wandb sync /Users/lilyxiong/Coding/cs224w-rlaf/RLAF/wandb/offline-run-20261120_110616-uy2mk5rv
+wandb: Find logs at: ./wandb/offline-run-20261120_110616-uy2mk5rv/logs
+Solved 5 formulas in 0.35 seconds
+Solver metrics at iteration 1 (val): 
+val/decisions: 1480.60
+val/conflicts: 1358.80
+val/propagations: 59121.00
+val/restarts: 1.00
+val/CPU time: 0.04
+Saving new best checkpoint
+Solved 800 formulas in 7.59 seconds
+Solver metrics at iteration 1 (train): 
+train/decisions: 3068.21
+train/conflicts: 2837.78
+train/propagations: 123022.43
+train/restarts: 1.00
+train/CPU time: 0.05
+Optimized model for 50 steps (549.46 seconds)
+Saving checkpoint at iteration 1
+[run_with_mem] exit=0 wall=1135.4s peak_main_rss=11.28GB peak_tree_rss=13.78GB peak_procs=27

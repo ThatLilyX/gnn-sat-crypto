@@ -1,0 +1,10 @@
+10 instances from data/smoke/test20/*.cnf
+
+| config | mean decisions | median decisions | mean CPU time (s) | decisions vs plain (mean of per-instance ratios) |
+|---|---|---|---|---|
+| plain | 42,408 | 34,934 | 0.688 | 1.00x |
+| w=1,p=0 | 42,408 | 34,934 | 0.688 | 1.00x |
+| p=1,w=0.99 | 43,190 | 34,074 | 0.718 | 1.00x |
+| random(x5) | 15,152 | 12,122 | 0.181 | 0.37x |
+
+w=1,p=0 reproduces plain Glucose decisions on every instance: True
