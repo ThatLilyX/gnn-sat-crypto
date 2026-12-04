@@ -1,0 +1,10 @@
+pickled task arguments (clauses): 419.4 KB, 0.88 ms per call
+pickled task arguments (paths): 4.5 KB, 0.00 ms per call
+
+100 CNFs x M=40; mean of 2 runs per cell; identical decisions in both modes: True
+
+| workers | calls/s, clause lists (before) | calls/s, file paths (after) | speedup | worker-ms per call | Glucose CPU ms per call (before / after) |
+|---|---|---|---|---|---|
+| 8 | 133 | 154 | 1.16x | 60 -> 52 | 45 / 45 |
+| 12 | 146 | 170 | 1.16x | 82 -> 71 | 57 / 57 |
+| 16 | 149 | 175 | 1.17x | 107 -> 92 | 62 / 61 |

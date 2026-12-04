@@ -1,0 +1,7 @@
+Metrics: 
+decisions: 42408.40
+conflicts: 40395.00
+propagations: 2011662.40
+restarts: 1.00
+CPU time: 0.70
+python evaluate_base_solver.py solver.solver=glucose  solver.num_workers=1  7.81s user 3.00s system 138% cpu 7.776 total

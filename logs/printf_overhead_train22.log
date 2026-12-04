@@ -1,0 +1,13 @@
+
+20 CNFs x 5 reps, w=1,p=0 (same search as plain)
+| binary | mean wall per call (ms) | mean Glucose CPU (ms) | mean decisions |
+|---|---|---|---|
+| plain | 188.2 | 178.2 | 14,067 |
+| guided (with printf) | 189.7 | 179.3 | 14,111 |
+| guided (printf removed) | 189.4 | 179.3 | 14,111 |
+
+20 CNFs x 5 reps, random p, w~LogNormal(0,0.1)
+| binary | mean wall per call (ms) | mean Glucose CPU (ms) | mean decisions |
+|---|---|---|---|
+| guided (with printf) | 44.8 | 36.1 | 3,031 |
+| guided (printf removed) | 44.7 | 36.3 | 3,031 |
