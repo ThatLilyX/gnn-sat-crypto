@@ -21,7 +21,7 @@ RLAF (Tönshoff & Grohe, ICLR 2026) [5] makes the solver faster with a **graph n
 We compare five GNN designs on the same task, data and budget. A graph-theory check run before any training (1-WL, Section 5) predicts that extra expressive power cannot help on these instances. The experiments test that prediction.
 
 ![Pipeline](figures/fig01_pipeline.png)
-*Figure 1. The pipeline. A HiTag2 instance becomes a graph; a GNN runs once and outputs one weight per variable; the unmodified Glucose solver uses the weights to order its branching. Our main track trains the GNN with supervised UNSAT-core labels; RLAF's reinforcement learning is an optional extension.*
+*Figure 1. The pipeline. A HiTag2 instance becomes a graph; a GNN runs once and outputs one weight per variable; the unmodified Glucose solver uses the weights to order its branching. We train every GNN with supervised UNSAT-core labels; RLAF instead trains it with reinforcement learning [5].*
 
 ---
 
@@ -373,7 +373,7 @@ The labels are informative, not all-ones. On average 38% of variables are in the
 | known result on CRYPTO | weaker than RL in the RLAF paper [5] | 0.07× decisions on CRYPTO(20) [5] |
 | good for comparing architectures? | yes: cheap, low variance, same target for all models | yes, but expensive and noisy |
 
-As a final method, core supervision is weaker: RLAF's RL policy beat a core-trained GNN on CRYPTO [5]. But our question is *relative*: which architecture learns this structure best under the same objective. [[OPTIONAL: if a cut-down GRPO run is done for the best architecture, add a sentence and a row in Table 2.]]
+As a final method, core supervision is weaker: RLAF's RL policy beat a core-trained GNN on CRYPTO [5]. But our question is *relative*: which architecture learns this structure best under the same objective.
 
 **Training setup.** [[RESULT PENDING: final hyperparameters: hidden size, layers, optimiser, learning rate, epochs, batch size, GPU, wall time per model]]. Every model is trained with 3 seeds.
 
