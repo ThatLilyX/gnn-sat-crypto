@@ -24,7 +24,7 @@ from torch_geometric.data import HeteroData
 from torch_geometric.nn import HeteroConv, SAGEConv
 from torch_geometric.utils import to_dense_batch
 
-from src.model.modules import FeatureEncoder, GINLayer, GNNLayer
+from coretask.layers import FeatureEncoder, GINLayer, MeanLayer
 from coretask.data import PE_DIM
 
 MODELS = ("mean", "gin", "gps", "xor", "rni")
@@ -40,7 +40,7 @@ class GPSLayer(nn.Module):
 
     def __init__(self, channels: int, heads: int = 4, dropout: float = 0.0):
         super().__init__()
-        self.local = GNNLayer(channels, aggr="mean", dropout=dropout)
+        self.local = MeanLayer(channels, dropout)
         self.attn = nn.MultiheadAttention(channels, heads, dropout=dropout, batch_first=True)
         self.norm_attn = nn.LayerNorm(channels)
         self.ffn = nn.Sequential(nn.Linear(channels, 2 * channels), nn.SiLU(), nn.Linear(2 * channels, channels))
@@ -60,7 +60,7 @@ class XORLayer(nn.Module):
 
     def __init__(self, channels: int, dropout: float = 0.0):
         super().__init__()
-        self.local = GNNLayer(channels, aggr="mean", dropout=dropout)
+        self.local = MeanLayer(channels, dropout)
         # first literals -> XOR nodes, then XOR nodes -> literals (two half-steps, as in the CNF layer)
         self.to_xor = HeteroConv({("lit", "in", "xor"): SAGEConv(channels, channels, aggr="mean")})
         self.to_lit = HeteroConv({("xor", "has", "lit"): SAGEConv(channels, channels, aggr="mean")})
@@ -96,7 +96,7 @@ class CoreGNN(nn.Module):
         elif kind == "gin":
             self.layers = nn.ModuleList([GINLayer(channels, dropout) for _ in range(num_layers)])
         else:  # mean, rni
-            self.layers = nn.ModuleList([GNNLayer(channels, "mean", dropout) for _ in range(num_layers)])
+            self.layers = nn.ModuleList([MeanLayer(channels, dropout) for _ in range(num_layers)])
         self.head = nn.Sequential(nn.Linear(2 * channels, 2 * channels), nn.SiLU(), nn.Linear(2 * channels, 1))
 
     def lit_features(self, data: HeteroData) -> Tensor:

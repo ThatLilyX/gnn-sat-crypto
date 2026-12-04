@@ -22,12 +22,42 @@ import torch
 from pysat.formula import CNF
 from torch_geometric.data import HeteroData
 
-from src.data.cnf import cnf_to_pyg
-from src.data.transform import AddNodeFeatures
-from tools.count_xors import find_xors
+from torch_geometric.utils import coalesce, degree
 
 PE_DIM = 16          # number of Laplacian eigenvectors kept
 MIN_CORE_VARS = 7    # instances with a smaller core are degenerate (4 of 4,000 training instances)
+
+
+def cnf_to_graph(clauses: list[list[int]], num_var: int) -> HeteroData:
+    """Literal-clause graph of a CNF (as RLAF's cnf_to_pyg + AddNodeFeatures build it).
+
+    Literal v > 0 gets index 2(v-1)+1 and -v gets 2(v-1). Features are log(1 + degree) for both node types.
+    """
+    lits = np.concatenate([np.asarray(c) for c in clauses])
+    cls = np.repeat(np.arange(len(clauses)), [len(c) for c in clauses])
+    lit_idx = 2 * (np.abs(lits) - 1) + (lits > 0)
+    edge_index = coalesce(torch.tensor(np.stack([cls, lit_idx]), dtype=torch.long))  # sorted, duplicates removed
+    data = HeteroData()
+    data["cls"].num_nodes, data["lit"].num_nodes = len(clauses), 2 * num_var
+    data["cls", "lit"].edge_index = edge_index
+    data["cls"].x = torch.log1p(degree(edge_index[0], len(clauses))).unsqueeze(1)
+    data["lit"].x = torch.log1p(degree(edge_index[1], 2 * num_var)).unsqueeze(1)
+    return data
+
+
+def find_xors(clauses: list[list[int]]) -> list[tuple[int, ...]]:
+    """Variable sets of XORs fully encoded in the CNF (from tools/count_xors.py).
+
+    A k-variable XOR is encoded by the 2^(k-1) clauses over exactly those variables whose number of negated
+    literals has one fixed parity; group clauses by variable set and keep complete groups (k >= 2).
+    """
+    groups: dict[tuple[int, ...], tuple[set, set]] = {}
+    for clause in clauses:
+        variables = tuple(sorted(abs(l) for l in clause))
+        if len(variables) < 2 or len(set(variables)) != len(variables):
+            continue
+        groups.setdefault(variables, (set(), set()))[sum(l < 0 for l in clause) % 2].add(tuple(sorted(clause)))
+    return [v for v, by_parity in groups.items() for same in by_parity if len(same) == 2 ** (len(v) - 1)]
 
 
 def find_xor_constraints(clauses: list[list[int]]) -> list[tuple[tuple[int, ...], int]]:
@@ -74,8 +104,7 @@ def literal_laplacian_pe(edge_index: torch.Tensor, num_lit: int, k: int = PE_DIM
 def load_instance(path: str, with_pe: bool = True, with_xor: bool = True) -> HeteroData | None:
     """Build the labelled graph for one CNF; None if its core is degenerate (fewer than MIN_CORE_VARS)."""
     cnf = CNF(from_file=path)
-    data = cnf_to_pyg(cnf.clauses, num_var=cnf.nv)
-    data = AddNodeFeatures()(data)
+    data = cnf_to_graph(cnf.clauses, cnf.nv)
     core = np.load(path + ".core_vars.npy")  # written by scripts/gen_core_labels.py
     if core.sum() < MIN_CORE_VARS:
         return None
