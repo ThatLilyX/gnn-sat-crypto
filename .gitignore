@@ -191,3 +191,4 @@ solvers/**/march_nh
 solvers/cryptominisat/
 .DS_Store
 !/logs/*.log
+solvers/cadical/darwin/
