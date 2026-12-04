@@ -172,3 +172,22 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+# --- gnn-sat-crypto project ---
+/data/
+/results/
+/runs/
+/outputs/
+/wandb/
+*.pt
+*.tar.zst
+*.cnf
+*.cnf.gz
+solvers/**/*.o*
+solvers/**/glucose_release
+solvers/**/glucose_static
+solvers/**/depend.mk
+solvers/**/march_nh
+solvers/cryptominisat/
+.DS_Store
+!/logs/*.log

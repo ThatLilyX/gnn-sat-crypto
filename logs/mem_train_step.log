@@ -1,0 +1,2 @@
+aggr=mean: batch of 20 graphs (169,242 clause + 21,202 literal nodes, 1,019,587 edges): forward+backward 12.6 s on CPU, peak RSS +11.97 GB over the loaded model and data (fp32)
+aggr=gin: batch of 20 graphs (169,242 clause + 21,202 literal nodes, 1,019,587 edges): forward+backward 9.4 s on CPU, peak RSS +10.74 GB over the loaded model and data (fp32)

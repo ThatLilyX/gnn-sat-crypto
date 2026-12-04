@@ -1,0 +1,154 @@
+method: grpo
+model_name: profiler_check
+model_dir: runs/profiler_check
+from_checkpoint: null
+val_interval: 2
+ckpt_interval: null
+training:
+  iterations: 3
+  cnf_per_iter: 20
+  steps_per_iter: 1
+  clip_ratio: 0.2
+  beta: 1.0
+  kl_penalty: 0.1
+  target_stat: decisions
+  num_samples: 4
+  use_amp: true
+dataset:
+  train_path: data/smoke/train22/*.cnf
+  val_path: data/smoke/val22/*.cnf
+solver:
+  solver: glucose
+  num_workers: 8
+  params:
+    cpu-lim: 60
+    rnd-freq: 0.0
+    K: 0.1
+model:
+  channels: 256
+  num_layers: 10
+  aggr:
+  - mean
+  feature_encoder: mlp
+  dropout: 0.0
+scale_sigma: 0.1
+loader:
+  batch_size: 20
+  num_workers: 0
+optim:
+  lr: 5.0e-05
+  weight_decay: 0.0
+wandb:
+  project: RLAF
+  name: profiler_check
+work_dir: /Users/lilyxiong/Coding/cs224w-rlaf/RLAF
+data_dir: data
+seed: 0
+
+wandb: Tracking run with wandb version 0.31.1
+wandb: W&B syncing is set to `offline` in this directory. Run `wandb online` or set WANDB_MODE=online to enable cloud syncing.
+wandb: Run data is saved locally in /Users/lilyxiong/Coding/cs224w-rlaf/RLAF/wandb/offline-run-20261120_112552-9ih9m7ou
+wandb: View this run in the terminal with `wandb leet`
+Loading and converting DIMACS files from 'data/smoke/train22/*.cnf':   0%|          | 0/20 [00:00<?, ?it/s]Loading and converting DIMACS files from 'data/smoke/train22/*.cnf':  75%|███████▌  | 15/20 [00:00<00:00, 142.23it/s]Loading and converting DIMACS files from 'data/smoke/train22/*.cnf': 100%|██████████| 20/20 [00:00<00:00, 138.27it/s]
+Loading and converting DIMACS files from 'data/smoke/val22/*.cnf':   0%|          | 0/5 [00:00<?, ?it/s]Loading and converting DIMACS files from 'data/smoke/val22/*.cnf': 100%|██████████| 5/5 [00:00<00:00, 58.28it/s]
+Using device cpu
+ ----------------------- GRPO Iteration 0 ----------------------- 
+Solved 5 formulas in 2.65 seconds
+Solver metrics at iteration 0 (val): 
+val/decisions: 14761.20
+val/conflicts: 14070.40
+val/propagations: 630374.40
+val/restarts: 1.00
+val/CPU time: 0.21
+Saving new best checkpoint
+Solved 80 formulas in 1.55 seconds
+Solver metrics at iteration 0 (train): 
+train/decisions: 3260.97
+train/conflicts: 3016.81
+train/propagations: 130455.51
+train/restarts: 1.00
+train/CPU time: 0.05
+Optimized model for 1 steps (12.67 seconds)
+timing: total_s=22.7, val_s=3.73, sample_s=4.68, solve_s=1.55, build_s=0.00556, update_s=12.7, ckpt_s=0.000262, solver_calls=80, peak_rss_main_gb=9.94, peak_rss_tree_gb=12.4
+ ----------------------- GRPO Iteration 1 ----------------------- 
+Solved 80 formulas in 0.70 seconds
+Solver metrics at iteration 1 (train): 
+train/decisions: 2841.80
+train/conflicts: 2627.01
+train/propagations: 114665.45
+train/restarts: 1.00
+train/CPU time: 0.04
+Optimized model for 1 steps (10.40 seconds)
+timing: total_s=15.9, sample_s=4.74, solve_s=0.705, build_s=0.00709, update_s=10.4, ckpt_s=4.25e-05, solver_calls=80, peak_rss_main_gb=12.9, peak_rss_tree_gb=13.8
+ ----------------------- GRPO Iteration 2 ----------------------- 
+Solved 5 formulas in 0.07 seconds
+Solver metrics at iteration 2 (val): 
+val/decisions: 1401.00
+val/conflicts: 1293.00
+val/propagations: 59076.80
+val/restarts: 1.00
+val/CPU time: 0.03
+Saving new best checkpoint
+Solved 80 formulas in 0.97 seconds
+Solver metrics at iteration 2 (train): 
+train/decisions: 3365.18
+train/conflicts: 3111.35
+train/propagations: 134802.74
+train/restarts: 1.00
+train/CPU time: 0.05
+Optimized model for 1 steps (10.12 seconds)
+timing: total_s=17.1, val_s=1.28, sample_s=4.75, solve_s=0.973, build_s=0.00489, update_s=10.1, ckpt_s=4.28e-05, solver_calls=80, peak_rss_main_gb=13, peak_rss_tree_gb=13.9
+{
+  "measured_iterations": 3,
+  "setup": {
+    "model_init": 0.00905529223382473,
+    "load_train": 0.15141579043120146,
+    "load_val": 0.08688929211348295,
+    "peak_rss_main_gb": 0.379730224609375,
+    "peak_rss_tree_gb": 0.4507904052734375
+  },
+  "mean_phase_s_excluding_iteration_0": {
+    "build_s": 0.005991750862449408,
+    "ckpt_s": 4.268717020750046e-05,
+    "sample_s": 4.744987354613841,
+    "solve_s": 0.8390989368781447,
+    "update_s": 10.270730187185109,
+    "val_s": 0.6382123539224267
+  },
+  "mean_iteration_s_without_validation": 15.877221978735179,
+  "mean_validation_s": 2.5029002078808844,
+  "full_run_iterations": 2000,
+  "projected_full_run_h": 9.515997646035006,
+  "peak_rss_main_gb": 12.974502563476562,
+  "peak_rss_tree_gb": 13.859542846679688
+}
+wandb: 
+wandb: Run history:
+wandb:             global_step ▁▅█
+wandb:               iteration ▁▅█
+wandb:          timing/build_s ▃█▁
+wandb:           timing/ckpt_s █▁▁
+wandb: timing/peak_rss_main_gb ▁██
+wandb: timing/peak_rss_tree_gb ▁██
+wandb:         timing/sample_s ▁██
+wandb:          timing/solve_s █▁▃
+wandb:     timing/solver_calls ▁▁▁
+wandb:          timing/total_s █▁▂
+wandb:                     +16 ...
+wandb: 
+wandb: Run summary:
+wandb:             global_step 2
+wandb:               iteration 2
+wandb:          timing/build_s 0.00489
+wandb:           timing/ckpt_s 4e-05
+wandb: timing/peak_rss_main_gb 12.9745
+wandb: timing/peak_rss_tree_gb 13.85954
+wandb:         timing/sample_s 4.74718
+wandb:          timing/solve_s 0.97323
+wandb:     timing/solver_calls 80
+wandb:          timing/total_s 17.1499
+wandb:                     +16 ...
+wandb: 
+wandb: You can sync this run to the cloud by running:
+wandb: wandb sync /Users/lilyxiong/Coding/cs224w-rlaf/RLAF/wandb/offline-run-20261120_112552-9ih9m7ou
+wandb: Find logs at: ./wandb/offline-run-20261120_112552-9ih9m7ou/logs

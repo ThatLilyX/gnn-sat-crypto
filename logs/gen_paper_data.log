@@ -1,0 +1,24 @@
+200 CNFs in RLAF/data/paper/val22
+100 CNFs in RLAF/data/paper/test20
+100 CNFs in RLAF/data/paper/test15
+100 CNFs in RLAF/data/paper/test10
+20000 CNFs in RLAF/data/paper/train22
+total 770 s
+      769.94 real       300.76 user       453.86 sys
+            12009472  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               30118  page reclaims
+                 117  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                  13  signals received
+               12977  voluntary context switches
+              121465  involuntary context switches
+            24899839  instructions retired
+            13971429  cycles elapsed
+             1327416  peak memory footprint
