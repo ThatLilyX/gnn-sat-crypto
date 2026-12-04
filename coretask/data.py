@@ -1,0 +1,118 @@
+"""Data for the UNSAT-core prediction task: CNF file -> PyG HeteroData with labels and optional extras.
+
+Graph (RLAF's literal-clause graph, Selsam et al. 2019):
+  * node types "lit" (2 per variable, interleaved: index 2(v-1) is -v, 2(v-1)+1 is +v) and "cls" (1 per clause);
+  * edges ("cls", "lit") when the literal occurs in the clause; the x <-> -x pairing is implicit in the
+    interleaved order and used by the layers (flip_lit_emb);
+  * node features: log(1 + degree), RLAF's only feature.
+Extras, computed once and cached:
+  * "var".y          : 1 if the variable is in the UNSAT core (CaDiCaL proof -> drat-trim core), else 0;
+  * "lit".pe         : Laplacian positional encoding of the literal graph (for the GPS model);
+  * "xor" nodes      : one per XOR constraint fully encoded in the CNF, linked to both literals of each of its
+                       variables, with features [log(1 + size), right-hand side] (for the XOR-aware model).
+"""
+from __future__ import annotations
+
+import glob
+import os
+from multiprocessing import Pool
+
+import numpy as np
+import torch
+from pysat.formula import CNF
+from torch_geometric.data import HeteroData
+
+from src.data.cnf import cnf_to_pyg
+from src.data.transform import AddNodeFeatures
+from tools.count_xors import find_xors
+
+PE_DIM = 16          # number of Laplacian eigenvectors kept
+MIN_CORE_VARS = 7    # instances with a smaller core are degenerate (4 of 4,000 training instances)
+
+
+def find_xor_constraints(clauses: list[list[int]]) -> list[tuple[tuple[int, ...], int]]:
+    """Return (variables, rhs) for every XOR  x1 ^ ... ^ xk = rhs  fully encoded by 2^(k-1) clauses.
+
+    A clause rules out exactly one assignment of its variables, whose parity equals its number of negated
+    literals (mod 2). An XOR's clauses all rule out the wrong parity, so rhs = 1 - that parity.
+    """
+    by_vars: dict[tuple[int, ...], list[list[int]]] = {}
+    for c in clauses:
+        by_vars.setdefault(tuple(sorted(abs(l) for l in c)), []).append(c)
+    out = []
+    for variables in find_xors(clauses):
+        negs = {sum(l < 0 for l in c) % 2 for c in by_vars[variables]}
+        for parity in negs:  # normally one parity; both would mean the formula is trivially UNSAT
+            out.append((variables, 1 - parity))
+    return out
+
+
+def literal_laplacian_pe(edge_index: torch.Tensor, num_lit: int, k: int = PE_DIM) -> torch.Tensor:
+    """Eigenvectors of the normalized Laplacian of the literal graph, smallest non-trivial first.
+
+    Literal graph: two literals are adjacent if they share a clause, and x is adjacent to -x. It has about
+    1,060 nodes on CRYPTO instances, so a dense eigendecomposition takes well under a second.
+    """
+    cls, lit = edge_index.numpy()
+    num_cls = int(cls.max()) + 1
+    B = np.zeros((num_cls, num_lit), dtype=np.float32)
+    B[cls, lit] = 1.0
+    A = (B.T @ B > 0).astype(np.float32)
+    np.fill_diagonal(A, 0.0)
+    idx = np.arange(0, num_lit, 2)
+    A[idx, idx + 1] = A[idx + 1, idx] = 1.0
+    deg = A.sum(1)
+    d = np.where(deg > 0, deg ** -0.5, 0.0)
+    L = np.eye(num_lit, dtype=np.float32) - d[:, None] * A * d[None, :]
+    _, vecs = np.linalg.eigh(L)
+    pe = vecs[:, 1:k + 1]
+    if pe.shape[1] < k:
+        pe = np.pad(pe, ((0, 0), (0, k - pe.shape[1])))
+    return torch.from_numpy(pe.astype(np.float32))
+
+
+def load_instance(path: str, with_pe: bool = True, with_xor: bool = True) -> HeteroData | None:
+    """Build the labelled graph for one CNF; None if its core is degenerate (fewer than MIN_CORE_VARS)."""
+    cnf = CNF(from_file=path)
+    data = cnf_to_pyg(cnf.clauses, num_var=cnf.nv)
+    data = AddNodeFeatures()(data)
+    core = np.load(path + ".core_vars.npy")  # written by scripts/gen_core_labels.py
+    if core.sum() < MIN_CORE_VARS:
+        return None
+    data["var"].num_nodes = cnf.nv
+    data["var"].y = torch.tensor(core, dtype=torch.float32)
+    if with_pe:
+        data["lit"].pe = literal_laplacian_pe(data["cls", "lit"].edge_index, data["lit"].num_nodes)
+    if with_xor:
+        xors = find_xor_constraints(cnf.clauses)
+        src, dst = [], []
+        for i, (variables, _) in enumerate(xors):
+            for v in variables:
+                src += [i, i]
+                dst += [2 * (v - 1), 2 * (v - 1) + 1]  # both literals: an XOR does not prefer a sign
+        data["xor"].num_nodes = len(xors)
+        data["xor"].x = torch.tensor([[np.log1p(len(v)), rhs] for v, rhs in xors], dtype=torch.float32).reshape(-1, 2)
+        data["xor", "lit"].edge_index = torch.tensor([src, dst], dtype=torch.long).reshape(2, -1)
+    data.file = os.path.basename(path)
+    return data
+
+
+def _one_thread() -> None:
+    """Pool initializer: one BLAS thread per worker. Without it, the parallel eigendecompositions oversubscribe
+    the CPU and one graph takes ~8 s instead of ~0.3 s."""
+    from threadpoolctl import threadpool_limits
+    threadpool_limits(1)
+
+
+def build_split(pattern: str, cache_path: str, num: int = 0, workers: int = 8) -> list[HeteroData]:
+    """Load (or build and cache) every labelled graph matching `pattern`; `num` keeps the first N files."""
+    if os.path.exists(cache_path):
+        return torch.load(cache_path, weights_only=False)
+    files = sorted(glob.glob(pattern))
+    files = files[:num] if num else files
+    with Pool(workers, initializer=_one_thread) as pool:
+        graphs = [g for g in pool.map(load_instance, files, chunksize=16) if g is not None]
+    os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+    torch.save(graphs, cache_path)
+    print(f"{cache_path}: {len(graphs)} graphs ({len(files) - len(graphs)} degenerate dropped)")
+    return graphs

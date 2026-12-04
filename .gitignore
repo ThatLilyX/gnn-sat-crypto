@@ -192,3 +192,6 @@ solvers/cryptominisat/
 .DS_Store
 !/logs/*.log
 solvers/cadical/darwin/
+blog/preview/
+/data/core_cache/
+/runs/
