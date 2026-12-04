@@ -58,6 +58,16 @@ Cut: Simon transfer (SAT4CryptoBench), CryptoMiniSat with GNN guidance.
 - Data must be public: host a small slice (~2K train + 100 test CNFs + labels) on Hugging Face.
 - Credit RLAF (MIT, Tönshoff & Grohe) in README and post.
 
+## Risks
+
+- **Core-supervised guidance was weak in the paper.** On CRYPTO, RLAF beat a GNN trained to predict the core
+  (paper Fig. 4), and the best scaling was w = 1 + 0.01·p_core (Table 5), which keeps weights nearly uniform.
+  Mitigations: (a) our question is *relative* (architecture A vs B on the same objective), so a weak objective
+  still ranks architectures; (b) the Nov 20 ablation showed weight *ranking* drives the gain (weights spanning
+  0.986–0.988 cut decisions 7×), so tune the scaling on validation (solver-only, cheap) and report against random
+  weights and `-rnd-init`, not only plain Glucose; (c) if time allows, run cut-down RL for the best architecture.
+- **Labels uninformative** (nearly all variables in the core): checked Dec 4; fallback is proof-frequency labels.
+
 ## Compute
 
 $50 GCP student credits. A paper-scale RLAF run (K=2000, N=100, M=40) is ~$35–85 on a g2-standard-32, so
