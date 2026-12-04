@@ -1,0 +1,137 @@
+"""Train one model on UNSAT-core prediction and report AUROC / average precision.
+
+Run from the repo root (labels from scripts/gen_core_labels.py must exist):
+    python -m coretask.train --model gin --seed 0
+    python -m coretask.train --model mean --seed 0 --channels 64 --layers 4 --train-n 200 --epochs 2   # quick check
+
+Writes runs/core/<model>_s<seed>/: best.pt (best validation AP), metrics.json (val per epoch + test),
+and preds_test20.npz (per-variable core probability for every test instance, for the solver evaluation).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import random
+import time
+
+import numpy as np
+import torch
+from torch.nn import functional as F
+from torch_geometric.loader import DataLoader
+from torchmetrics.functional import auroc, average_precision
+
+from coretask.data import build_split
+from coretask.models import MODELS, CoreGNN
+
+SPLITS = {  # name -> (CNF pattern, number of files; 0 = all)
+    "train22": ("data/paper/train22/*.cnf", 4000),
+    "val22": ("data/paper/val22/*.cnf", 0),
+    "test20": ("data/paper/test20/*.cnf", 0),
+}
+
+
+def seed_everything(seed: int) -> None:
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+
+
+@torch.no_grad()
+def evaluate(model: CoreGNN, loader: DataLoader, device: str) -> tuple[dict, list[tuple[str, np.ndarray]]]:
+    """Loss, AUROC and AP over all variables of all formulas, plus per-formula probabilities."""
+    model.eval()
+    logits, ys, per_file = [], [], []
+    for batch in loader:
+        batch = batch.to(device)
+        out = model(batch).float().cpu()
+        logits.append(out)
+        ys.append(batch["var"].y.cpu())
+        prob = torch.sigmoid(out).numpy()
+        ptr = batch["var"].ptr.cpu().numpy()
+        per_file += [(f, prob[ptr[i]:ptr[i + 1]]) for i, f in enumerate(batch.file)]
+    logit, y = torch.cat(logits), torch.cat(ys)
+    metrics = {
+        "loss": F.binary_cross_entropy_with_logits(logit, y).item(),
+        "auroc": auroc(logit, y.int(), task="binary").item(),
+        "ap": average_precision(logit, y.int(), task="binary").item(),
+        "core_frac": y.mean().item(),  # AP of a random ranking
+    }
+    return metrics, per_file
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", choices=MODELS, required=True)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--epochs", type=int, default=20)
+    ap.add_argument("--channels", type=int, default=128)
+    ap.add_argument("--layers", type=int, default=6)
+    ap.add_argument("--batch", type=int, default=16)
+    ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--train-n", type=int, default=0, help="use only the first N training graphs (0 = all)")
+    ap.add_argument("--cache", default="data/core_cache")
+    ap.add_argument("--out", default="runs/core")
+    ap.add_argument("--workers", type=int, default=12)
+    args = ap.parse_args()
+
+    seed_everything(args.seed)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    data = {s: build_split(p, f"{args.cache}/{s}.pt", n, args.workers) for s, (p, n) in SPLITS.items()}
+    train = data["train22"][: args.train_n] if args.train_n else data["train22"]
+    loaders = {
+        "train": DataLoader(train, batch_size=args.batch, shuffle=True),
+        "val": DataLoader(data["val22"], batch_size=args.batch),
+        "test": DataLoader(data["test20"], batch_size=args.batch),
+    }
+
+    model = CoreGNN(args.model, args.channels, args.layers).to(device)
+    n_params = sum(p.numel() for p in model.parameters())
+    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
+    steps = args.epochs * len(loaders["train"])
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=steps, pct_start=0.05)
+    use_amp = device == "cuda"
+    scaler = torch.amp.GradScaler(enabled=use_amp)
+
+    run_dir = f"{args.out}/{args.model}_s{args.seed}"
+    os.makedirs(run_dir, exist_ok=True)
+    log = {"args": vars(args), "params": n_params, "device": device, "epochs": []}
+    best_ap, t0 = -1.0, time.time()
+    print(f"{args.model}: {n_params:,} parameters, {len(train)} train graphs, device {device}")
+
+    for epoch in range(1, args.epochs + 1):
+        model.train()
+        losses = []
+        for batch in loaders["train"]:
+            batch = batch.to(device)
+            with torch.autocast(device_type="cuda", enabled=use_amp):
+                loss = F.binary_cross_entropy_with_logits(model(batch).float(), batch["var"].y)
+            opt.zero_grad(set_to_none=True)
+            scaler.scale(loss).backward()
+            scaler.unscale_(opt)
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            scaler.step(opt)
+            scaler.update()
+            sched.step()
+            losses.append(loss.item())
+        val, _ = evaluate(model, loaders["val"], device)
+        val.update(epoch=epoch, train_loss=float(np.mean(losses)), minutes=(time.time() - t0) / 60)
+        log["epochs"].append(val)
+        print(f"epoch {epoch:3d}  train {val['train_loss']:.4f}  val loss {val['loss']:.4f}  "
+              f"AUROC {val['auroc']:.4f}  AP {val['ap']:.4f}  ({val['minutes']:.1f} min)", flush=True)
+        if val["ap"] > best_ap:
+            best_ap = val["ap"]
+            torch.save(model.state_dict(), f"{run_dir}/best.pt")
+
+    model.load_state_dict(torch.load(f"{run_dir}/best.pt", map_location=device))
+    test, per_file = evaluate(model, loaders["test"], device)
+    log["test20"] = test
+    log["best_val_ap"] = best_ap
+    np.savez_compressed(f"{run_dir}/preds_test20.npz", **{f: p for f, p in per_file})
+    with open(f"{run_dir}/metrics.json", "w") as f:
+        json.dump(log, f, indent=1)
+    print(f"test20: AUROC {test['auroc']:.4f}  AP {test['ap']:.4f}  (core fraction {test['core_frac']:.3f})")
+
+
+if __name__ == "__main__":
+    main()

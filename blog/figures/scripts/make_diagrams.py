@@ -110,15 +110,9 @@ def fig_pipeline():
     # training signals
     ax.add_patch(FancyBboxPatch((2.0, 0.15), 4.5, 0.9, boxstyle="round,pad=0.02,rounding_size=0.1",
                                 fc="white", ec=S.CLS, lw=1.5, ls="--"))
-    ax.text(4.25, 0.6, "Main track — supervised: UNSAT-core labels\n(CaDiCaL + drat-trim, computed once) → BCE loss",
+    ax.text(4.25, 0.6, "Training — supervised: UNSAT-core labels\n(CaDiCaL + drat-trim, computed once) → BCE loss",
             ha="center", va="center", fontsize=9.5, color=S.TEXT)
     ax.annotate("", xy=(5.45, 1.97), xytext=(5.45, 1.07), arrowprops=dict(arrowstyle="-|>", color=S.CLS, lw=1.5))
-    ax.add_patch(FancyBboxPatch((6.75, 0.15), 4.1, 0.9, boxstyle="round,pad=0.02,rounding_size=0.1",
-                                fc="white", ec=S.LIT, lw=1.5, ls=":"))
-    ax.text(8.8, 0.6, "Optional — RL (RLAF): reward = −#decisions,\ntrained with GRPO",
-            ha="center", va="center", fontsize=9.5, color=S.TEXT)
-    ax.annotate("", xy=(6.25, 2.0), xytext=(7.4, 1.07),
-                arrowprops=dict(arrowstyle="-|>", color=S.LIT, lw=1.5, connectionstyle="arc3,rad=-0.25"))
     ax.text(0.1, 3.45, "The GNN runs once per instance; the solver stays complete and correct — only its branching "
                        "order changes.", fontsize=10, color=S.TEXT2)
     S.save(fig, "fig01_pipeline.png")
