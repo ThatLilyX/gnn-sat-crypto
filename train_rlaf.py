@@ -1,4 +1,5 @@
 import os
+import random
 
 import hydra
 import numpy as np
@@ -86,11 +87,29 @@ def main(cfg: DictConfig):
     )
 
     # per-phase wall times, peak RAM and GPU memory -> <model_dir>/timing.csv and timing_summary.json
+    # Resume after a spot-GPU preemption: <model_dir>/last.pt is written at the end of every iteration.
+    last_path = os.path.join(cfg.model_dir, "last.pt")
+    resume_state = None
+    if os.path.exists(last_path):
+        resume_state = torch.load(last_path, map_location="cpu", weights_only=False)
+        def comparable(c):  # extending a run (iterations) or changing the solver pool size is fine
+            c = OmegaConf.create(c)
+            c.training.iterations, c.solver.num_workers = 0, 0
+            return OmegaConf.to_container(c)
+        assert comparable(resume_state["cfg"]) == comparable(OmegaConf.to_container(cfg)), \
+            f"{last_path} was written with a different config"
+        print(f"Resuming from {last_path} after iteration {resume_state['iteration']}")
+        if resume_state["iteration"] + 1 >= cfg.training.iterations:
+            print(f"{cfg.model_name}: already finished, skipping")
+            wandb.finish()
+            return
+
     profiler = RunProfiler(
         model_dir=cfg.model_dir,
         iterations=cfg.training.iterations,
         val_interval=cfg.val_interval,
         full_run_iterations=OmegaConf.select(cfg, "full_run_iterations", default=2000),
+        keep_csv=resume_state is not None,
     )
 
     if cfg.from_checkpoint is not None:
@@ -155,9 +174,24 @@ def main(cfg: DictConfig):
         save_model(model, cfg, f"iter=0")
 
     best_score = np.inf
-
     global_step = 0
-    for iteration in range(cfg.training.iterations):
+    start_iteration = 0
+    val_history = []
+    if resume_state is not None:
+        model.load_state_dict(resume_state["model"])
+        optim.load_state_dict(resume_state["optim"])
+        sched.load_state_dict(resume_state["sched"])
+        best_score, global_step = resume_state["best_score"], resume_state["global_step"]
+        val_history = resume_state["val_history"]
+        start_iteration = resume_state["iteration"] + 1
+        rng = resume_state["rng"]
+        random.setstate(rng["python"])
+        np.random.set_state(rng["numpy"])
+        torch.set_rng_state(rng["torch"])
+        if rng["cuda"] is not None and torch.cuda.is_available():
+            torch.cuda.set_rng_state_all(rng["cuda"])
+
+    for iteration in range(start_iteration, cfg.training.iterations):
         print(f" ----------------------- {'GRPO' if cfg.method == 'grpo' else 'DPO'} Iteration {iteration} ----------------------- ")
         profiler.start_iteration()
 
@@ -190,6 +224,8 @@ def main(cfg: DictConfig):
             )
 
             score = solver_stats_val[cfg.training.target_stat].mean()
+            val_history.append({"iteration": iteration, **{k: float(solver_stats_val[k].mean()) for k in
+                                ["decisions", "conflicts", "propagations", "CPU time"] if k in solver_stats_val}})
             if score < best_score:
                 print("Saving new best checkpoint")
                 save_model(model, cfg, "best")
@@ -280,6 +316,16 @@ def main(cfg: DictConfig):
         if cfg.ckpt_interval is not None and iteration % cfg.ckpt_interval == 0:
             print(f"Saving checkpoint at iteration {iteration}")
             save_model(model, cfg, f"iter={iteration}")
+        state = {
+            "cfg": OmegaConf.to_container(cfg), "iteration": iteration, "global_step": global_step,
+            "best_score": best_score, "val_history": val_history,
+            "model": model.state_dict(), "optim": optim.state_dict(), "sched": sched.state_dict(),
+            "rng": {"python": random.getstate(), "numpy": np.random.get_state(), "torch": torch.get_rng_state(),
+                    "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None},
+        }
+        torch.save(state, last_path + ".tmp")
+        os.replace(last_path + ".tmp", last_path)  # atomic: a preemption mid-save leaves the old last.pt
+        pd.DataFrame(val_history).to_csv(os.path.join(cfg.model_dir, "val_history.csv"), index=False)
         profiler.mark("ckpt")
 
         timing = profiler.end_iteration(iteration, num_solver_calls=len(solver_stats))
