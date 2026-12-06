@@ -14,6 +14,10 @@ Configurations:
   cms_gj_forced  the same with --autodisablegauss 0 (Gauss-Jordan never switched off)
   cms_gj_off     CryptoMiniSat 5 with --maxnummatrices 0 (XORs are still recovered, but no Gauss-Jordan matrix)
   policy=<ckpt>  guided Glucose with the policy's mode, as in evaluate_guided_solver.py (GIN checkpoints work too)
+  core=<run_dir>[:alpha]
+                 guided Glucose with a supervised core model's predictions (<run_dir>/preds_test20.npz from
+                 coretask/train.py): w = 1 + alpha * p_core, Glucose's default polarity; alpha defaults to 0.1,
+                 the value that worked best with the true core labels (scripts/oracle_core_weights.py)
 
 Glucose with -rnd-freq=0.0 is deterministic for plain and policy runs, so their seeds give identical results; the
 seed matters for rnd_init, random_w (it also draws the weights) and CryptoMiniSat.
@@ -55,7 +59,26 @@ def find_cms(arg: str | None) -> str | None:
     return None
 
 
+def core_config(config: str) -> tuple[str, float]:
+    run_dir, _, alpha = config.split("=", 1)[1].partition(":")
+    return run_dir.rstrip("/"), float(alpha or 0.1)
+
+
+def core_var_params(config: str, files: list[str]) -> list[np.ndarray]:
+    run_dir, alpha = core_config(config)
+    preds = np.load(os.path.join(run_dir, "preds_test20.npz"))
+    var_params = []
+    for path in files:
+        p = preds[os.path.basename(path)].astype(np.float64)
+        assert len(p) == num_vars(path), f"{run_dir}: {len(p)} predictions for {path}"
+        var_params.append(np.stack([np.zeros(len(p)), 1.0 + alpha * p], axis=1))
+    return var_params
+
+
 def config_name(config: str) -> str:
+    if config.startswith("core="):
+        run_dir, alpha = core_config(config)
+        return f"core-{os.path.basename(run_dir)}-a{alpha:g}"
     if not config.startswith("policy="):
         return config
     ckpt = config.split("=", 1)[1]
@@ -140,6 +163,8 @@ def run_config(config: str, pattern: str, files: list[str], seeds: list[int], wo
     if config.startswith("policy="):
         var_params, gnn_s = policy_var_params(config.split("=", 1)[1], pattern, files)
         print(f"[{name}] GNN forward on CPU: mean {np.mean(gnn_s):.3f} s per instance")
+    elif config.startswith("core="):
+        var_params = core_var_params(config, files)
     elif config not in BASELINES:
         raise ValueError(f"Unknown configuration {config}")
     if config.startswith("cms") and cms is None:
@@ -147,7 +172,7 @@ def run_config(config: str, pattern: str, files: list[str], seeds: list[int], wo
 
     def task(i: int, seed: int) -> dict:
         path = files[i]
-        if config == "plain" or config.startswith("policy="):
+        if config == "plain" or config.startswith(("policy=", "core=")):
             res = run_glucose(path, var_params[i], seed, [], timeout)
         elif config == "rnd_init":
             res = run_glucose(path, None, seed, ["-rnd-init"], timeout)
