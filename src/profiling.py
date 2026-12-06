@@ -61,7 +61,8 @@ class ResourceMonitor:
 
 class RunProfiler:
 
-    def __init__(self, model_dir: str, iterations: int, val_interval: int, full_run_iterations: int = 2000):
+    def __init__(self, model_dir: str, iterations: int, val_interval: int, full_run_iterations: int = 2000,
+                 keep_csv: bool = False):
         os.makedirs(model_dir, exist_ok=True)
         self.csv_path = os.path.join(model_dir, "timing.csv")
         self.summary_path = os.path.join(model_dir, "timing_summary.json")
@@ -73,7 +74,7 @@ class RunProfiler:
         self._phases = defaultdict(float)
         self._iter_start = None
         self._last = time.perf_counter()
-        if os.path.exists(self.csv_path):
+        if os.path.exists(self.csv_path) and not keep_csv:  # keep_csv: resumed run appends
             os.remove(self.csv_path)
 
     def mark(self, name: str) -> None:
