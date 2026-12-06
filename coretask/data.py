@@ -102,14 +102,18 @@ def literal_laplacian_pe(edge_index: torch.Tensor, num_lit: int, k: int = PE_DIM
 
 
 def load_instance(path: str, with_pe: bool = True, with_xor: bool = True) -> HeteroData | None:
-    """Build the labelled graph for one CNF; None if its core is degenerate (fewer than MIN_CORE_VARS)."""
+    """Build the graph for one CNF; None if its core is degenerate (fewer than MIN_CORE_VARS).
+
+    The core labels come from <path>.core_vars.npy (scripts/gen_core_labels.py). Without that file the graph has
+    no "var".y and is never dropped: enough for prediction on the unlabelled harder test sets."""
     cnf = CNF(from_file=path)
     data = cnf_to_graph(cnf.clauses, cnf.nv)
-    core = np.load(path + ".core_vars.npy")  # written by scripts/gen_core_labels.py
-    if core.sum() < MIN_CORE_VARS:
-        return None
     data["var"].num_nodes = cnf.nv
-    data["var"].y = torch.tensor(core, dtype=torch.float32)
+    if os.path.exists(path + ".core_vars.npy"):
+        core = np.load(path + ".core_vars.npy")
+        if core.sum() < MIN_CORE_VARS:
+            return None
+        data["var"].y = torch.tensor(core, dtype=torch.float32)
     if with_pe:
         data["lit"].pe = literal_laplacian_pe(data["cls", "lit"].edge_index, data["lit"].num_nodes)
     if with_xor:
@@ -134,7 +138,7 @@ def _one_thread() -> None:
 
 
 def build_split(pattern: str, cache_path: str, num: int = 0, workers: int = 8) -> list[HeteroData]:
-    """Load (or build and cache) every labelled graph matching `pattern`; `num` keeps the first N files."""
+    """Load (or build and cache) every graph matching `pattern`; `num` keeps the first N files."""
     if os.path.exists(cache_path):
         return torch.load(cache_path, weights_only=False)
     files = sorted(glob.glob(pattern))
