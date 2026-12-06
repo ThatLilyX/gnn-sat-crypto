@@ -32,3 +32,17 @@ def test_core_var_params_reads_split_named_preds(tmp_path):
     (params,) = core_var_params(f"core={run}:0.2", [path])
     np.testing.assert_allclose(params[:, 0], 0.0)
     np.testing.assert_allclose(params[:, 1], [1.0, 1.1, 1.2])
+
+
+def test_summary_ratio_skips_timed_out_pairs(tmp_path):
+    import pandas as pd
+    from eval_harness import summarize
+    base = {"seed": 1, "gnn_s": np.nan, "conflicts": 0, "propagations": 0, "cpu_s": 1.0, "wall_s": 1.0}
+    plain = [{**base, "config": "plain", "instance": "a", "decisions": 100.0, "timeout": False},
+             {**base, "config": "plain", "instance": "b", "decisions": np.nan, "timeout": True}]
+    model = [{**base, "config": "m", "instance": "a", "decisions": 50.0, "timeout": False},
+             {**base, "config": "m", "instance": "b", "decisions": 10.0, "timeout": False}]
+    pd.DataFrame(plain).to_csv(tmp_path / "plain.csv", index=False)
+    pd.DataFrame(model).to_csv(tmp_path / "m.csv", index=False)
+    row = [line for line in summarize(str(tmp_path)).splitlines() if line.startswith("| m |")][0]
+    assert "| 0.50x |" in row  # instance b is left out of both means
