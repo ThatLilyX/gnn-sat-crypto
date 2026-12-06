@@ -152,6 +152,9 @@ def main(cfg: DictConfig):
 
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
     print(f"Using device {device}")
+    # Move the model before building the optimizer, so a resumed optimizer state
+    # (loaded with map_location="cpu") is cast onto the same device as the params.
+    model.to(device)
 
     optim = torch.optim.AdamW(
         params=model.parameters(),
@@ -169,7 +172,7 @@ def main(cfg: DictConfig):
             return 1.0
     sched = torch.optim.lr_scheduler.LambdaLR(optim, lr_lambda)
 
-    if cfg.ckpt_interval is not None:
+    if cfg.ckpt_interval is not None and resume_state is None:
         print(f"Saving checkpoint at iteration 0")
         save_model(model, cfg, f"iter=0")
 
