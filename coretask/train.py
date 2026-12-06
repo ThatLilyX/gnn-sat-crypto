@@ -6,6 +6,10 @@ Run from the repo root (labels from scripts/gen_core_labels.py must exist):
 
 Writes runs/core/<model>_s<seed>/: best.pt (best validation AP), metrics.json (val per epoch + test),
 and preds_test20.npz (per-variable core probability for every test instance, for the solver evaluation).
+
+Resumable: after every epoch the full training state goes to last.pt, and a rerun with the same arguments
+continues from it, so a preempted spot GPU loses at most one epoch. A run whose metrics.json exists is
+skipped.
 """
 from __future__ import annotations
 
@@ -75,6 +79,9 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=12)
     args = ap.parse_args()
 
+    if os.path.exists(f"{args.out}/{args.model}_s{args.seed}/metrics.json"):
+        print(f"{args.model}_s{args.seed}: already finished, skipping")
+        return
     seed_everything(args.seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     data = {s: build_split(p, f"{args.cache}/{s}.pt", n, args.workers) for s, (p, n) in SPLITS.items()}
@@ -96,10 +103,26 @@ def main() -> None:
     run_dir = f"{args.out}/{args.model}_s{args.seed}"
     os.makedirs(run_dir, exist_ok=True)
     log = {"args": vars(args), "params": n_params, "device": device, "epochs": []}
-    best_ap, t0 = -1.0, time.time()
+    best_ap, t0, start = -1.0, time.time(), 1
+    last_path = f"{run_dir}/last.pt"
+    if os.path.exists(last_path):
+        state = torch.load(last_path, map_location=device, weights_only=False)
+        assert state["args"] == vars(args), f"{last_path} was written with different arguments"
+        model.load_state_dict(state["model"])
+        opt.load_state_dict(state["opt"])
+        sched.load_state_dict(state["sched"])
+        scaler.load_state_dict(state["scaler"])
+        log, best_ap, start = state["log"], state["best_ap"], state["epoch"] + 1
+        random.setstate(state["rng"]["python"])
+        np.random.set_state(state["rng"]["numpy"])
+        torch.set_rng_state(state["rng"]["torch"].cpu())  # map_location moved it to the GPU
+        if state["rng"]["cuda"] is not None:
+            torch.cuda.set_rng_state_all([s.cpu() for s in state["rng"]["cuda"]])
+        t0 -= log["epochs"][-1]["minutes"] * 60
+        print(f"resuming {run_dir} after epoch {state['epoch']}")
     print(f"{args.model}: {n_params:,} parameters, {len(train)} train graphs, device {device}")
 
-    for epoch in range(1, args.epochs + 1):
+    for epoch in range(start, args.epochs + 1):
         model.train()
         losses = []
         for batch in loaders["train"]:
@@ -122,6 +145,13 @@ def main() -> None:
         if val["ap"] > best_ap:
             best_ap = val["ap"]
             torch.save(model.state_dict(), f"{run_dir}/best.pt")
+        rng = {"python": random.getstate(), "numpy": np.random.get_state(), "torch": torch.get_rng_state(),
+               "cuda": torch.cuda.get_rng_state_all() if device == "cuda" else None}
+        state = {"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                 "scaler": scaler.state_dict(), "epoch": epoch, "best_ap": best_ap, "log": log,
+                 "args": vars(args), "rng": rng}
+        torch.save(state, last_path + ".tmp")
+        os.replace(last_path + ".tmp", last_path)  # atomic: a preemption mid-save keeps the old last.pt
 
     model.load_state_dict(torch.load(f"{run_dir}/best.pt", map_location=device))
     test, per_file = evaluate(model, loaders["test"], device)
