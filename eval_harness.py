@@ -214,6 +214,9 @@ def summarize(out_dir: str) -> str:
     for name in order:
         df = frames[name]
         both = df.merge(plain, on=["instance", "seed"], suffixes=("", "_plain"))
+        # A timed-out run reports no decisions; compare only pairs where both runs finished, so the two means
+        # cover the same instances.
+        both = both.dropna(subset=["decisions", "decisions_plain"])
         per_inst = both.groupby("instance")[["decisions", "decisions_plain"]].mean()
         better = (per_inst["decisions"] < per_inst["decisions_plain"]).mean()
         lines.append(
@@ -227,7 +230,7 @@ def summarize(out_dir: str) -> str:
         "",
         f"{frames['plain']['instance'].nunique()} instances x seeds {seeds}. Wall = one solver process per run "
         "(start-up, parsing, solving), runs executed in parallel. Ratios are ratios of means over the same "
-        "(instance, seed) pairs. CryptoMiniSat counts decisions differently from Glucose, so compare it on time.",
+        "(instance, seed) pairs where both runs finished. CryptoMiniSat counts decisions differently from Glucose, so compare it on time.",
     ]
     for name in order:
         if frames[name]["gnn_s"].notna().any():
