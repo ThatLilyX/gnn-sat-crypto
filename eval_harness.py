@@ -15,9 +15,10 @@ Configurations:
   cms_gj_off     CryptoMiniSat 5 with --maxnummatrices 0 (XORs are still recovered, but no Gauss-Jordan matrix)
   policy=<ckpt>  guided Glucose with the policy's mode, as in evaluate_guided_solver.py (GIN checkpoints work too)
   core=<run_dir>[:alpha]
-                 guided Glucose with a supervised core model's predictions (<run_dir>/preds_test20.npz from
-                 coretask/train.py): w = 1 + alpha * p_core, Glucose's default polarity; alpha defaults to 0.1,
-                 the value that worked best with the true core labels (scripts/oracle_core_weights.py)
+                 guided Glucose with a supervised core model's predictions (<run_dir>/preds_<split>.npz,
+                 <split> = the test CNFs' folder name, from coretask/train.py or coretask/predict.py):
+                 w = 1 + alpha * p_core, Glucose's default polarity; alpha defaults to 0.1, the value that worked
+                 best with the true core labels (scripts/oracle_core_weights.py)
 
 Glucose with -rnd-freq=0.0 is deterministic for plain and policy runs, so their seeds give identical results; the
 seed matters for rnd_init, random_w (it also draws the weights) and CryptoMiniSat.
@@ -66,7 +67,8 @@ def core_config(config: str) -> tuple[str, float]:
 
 def core_var_params(config: str, files: list[str]) -> list[np.ndarray]:
     run_dir, alpha = core_config(config)
-    preds = np.load(os.path.join(run_dir, "preds_test20.npz"))
+    split = os.path.basename(os.path.dirname(os.path.abspath(files[0])))  # data/paper/val22/*.cnf -> val22
+    preds = np.load(os.path.join(run_dir, f"preds_{split}.npz"))
     var_params = []
     for path in files:
         p = preds[os.path.basename(path)].astype(np.float64)
