@@ -11,7 +11,7 @@ source ../.venv/bin/activate
 RUNS=(runs/core/*_s[0-9])
 W=12
 cfg=(plain random_w)
-for r in "${RUNS[@]}"; do for a in 0.003 0.01 0.03 0.1 0.3 1; do cfg+=("core=$r:$a"); done; done
+for r in "${RUNS[@]}"; do for a in 0.003 0.01 0.03 0.1 0.3 1 3 10 30; do cfg+=("core=$r:$a"); done; done
 echo "=== alpha on val22 ($(date)) ==="
 python eval_harness.py --test "data/paper/val22/*.cnf" --out results/alpha_val22 --seeds 1 --workers $W --configs "${cfg[@]}"
 A=$(python scripts/choose_alpha.py results/alpha_val22)
