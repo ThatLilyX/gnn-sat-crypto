@@ -1,0 +1,15 @@
+# @package _global_
+
+# GRPO for the GIN model (Lily's call, Dec 7): the same settings as config_rl_short (mean), only the layer differs,
+# so the two RL runs compare directly. Resumable after a preemption (last.pt every iteration).
+#
+#   bash scripts/run_rl_train.sh config_rl_gin runs/rl_gin_s0
+
+defaults:
+  - config_rl_short
+  - _self_
+
+model_name: rl_gin_s0
+
+model:
+  aggr: gin
