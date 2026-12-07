@@ -1,0 +1,28 @@
+# @package _global_
+
+# Fine-tune the RL mean model on harder instances (Lily's call, Dec 7). rl_mean_s0 beat supervised on CRYPTO(20)
+# but not on CRYPTO(10); this continues GRPO from its best.pt on CRYPTO(15), closer in difficulty to (12)/(10).
+# CRYPTO(15) takes ~5 s per plain solve vs <1 s for (22), so N drops from 100 to 25 instances per iteration
+# to keep an iteration at a few minutes. Train/val are new sets (seeds 3 and 4), disjoint from test15 (seed 2).
+#
+#   bash scripts/run_rl_train.sh config_rl_ft15 runs/rl_mean_ft15
+
+defaults:
+  - config_rl_short
+  - _self_
+
+model_name: rl_mean_ft15
+from_checkpoint: runs/rl_mean_s0/best.pt   # reads runs/rl_mean_s0/config.yaml for the architecture
+
+training:
+  iterations: 100
+  cnf_per_iter: 25        # N (paper and rl_mean_s0: 100)
+
+dataset:
+  train_path: "data/paper/train15/*.cnf"   # 2,000 x CRYPTO(15), seed 3
+  val_path: "data/paper/val15/*.cnf"       # 100 x CRYPTO(15), seed 4
+
+ckpt_interval: 25
+
+loader:
+  batch_size: 25         # must divide cnf_per_iter (25); paper/rl_mean_s0 use 20 with N=100
