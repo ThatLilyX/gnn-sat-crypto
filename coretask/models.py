@@ -15,6 +15,11 @@ through a 2-layer MLP. Only the message passing differs:
          exchanging messages with its literals through PyG's HeteroConv.
   rni  : random node initialisation (Abboud et al. 2021): the mean layer, with 16 random features appended to
          every literal, which breaks 1-WL ties with high probability.
+  anf  : algebraic graph. The mean layer on the literal-clause graph, plus a node per equation group of the
+         cipher's ANF (output relation, filter definition, LFSR feedback, fixed help bit) exchanging messages
+         with the literals of its variables, and per-variable algebraic role features (is the variable a
+         real unknown / an LFSR state bit / a filter / an output, and its clock). Tests whether exposing the
+         cipher structure the plain clause graph hides helps on the hard instances where the others tie.
 """
 from __future__ import annotations
 
@@ -25,9 +30,9 @@ from torch_geometric.nn import HeteroConv, SAGEConv
 from torch_geometric.utils import to_dense_batch
 
 from coretask.layers import FeatureEncoder, GINLayer, MeanLayer
-from coretask.data import PE_DIM
+from coretask.data import PE_DIM, ANF_ROLE_DIM, ANF_EQN_DIM
 
-MODELS = ("mean", "gin", "gps", "xor", "rni")
+MODELS = ("mean", "gin", "gps", "xor", "rni", "anf")
 RNI_DIM = 16
 
 
@@ -78,6 +83,32 @@ class XORLayer(nn.Module):
         return h_lit, h_cls, h_xor
 
 
+class ANFLayer(nn.Module):
+    """RLAF's mean layer on the CNF graph, then literal <-> equation-node messages through a HeteroConv.
+
+    Same shape as XORLayer, but the extra nodes are the cipher's equation groups (one per ANF equation),
+    not just the XOR constraints, and they carry a type (output / filter / feedback / help).
+    """
+
+    def __init__(self, channels: int, dropout: float = 0.0):
+        super().__init__()
+        self.local = MeanLayer(channels, dropout)
+        self.to_eqn = HeteroConv({("lit", "in", "eqn"): SAGEConv(channels, channels, aggr="mean")})
+        self.to_lit = HeteroConv({("eqn", "has", "lit"): SAGEConv(channels, channels, aggr="mean")})
+        self.norm_eqn = nn.LayerNorm(channels)
+        self.norm_lit = nn.LayerNorm(channels)
+
+    def forward(self, h_lit, h_cls, h_eqn, data: HeteroData):
+        h_lit, h_cls = self.local(h_lit, h_cls, data)
+        e = data["eqn", "lit"].edge_index
+        edges = {("lit", "in", "eqn"): e.flip(0), ("eqn", "has", "lit"): e}
+        x = {"lit": h_lit, "eqn": h_eqn}
+        h_eqn = self.norm_eqn(h_eqn + self.to_eqn(x, edges)["eqn"])
+        x["eqn"] = h_eqn
+        h_lit = self.norm_lit(h_lit + self.to_lit(x, edges)["lit"])
+        return h_lit, h_cls, h_eqn
+
+
 class CoreGNN(nn.Module):
     """Encoder -> `num_layers` message-passing layers of the chosen kind -> per-variable logit."""
 
@@ -85,12 +116,16 @@ class CoreGNN(nn.Module):
         super().__init__()
         assert kind in MODELS, kind
         self.kind = kind
-        lit_in = 1 + (PE_DIM if kind == "gps" else 0) + (RNI_DIM if kind == "rni" else 0)
+        lit_in = 1 + (PE_DIM if kind == "gps" else 0) + (RNI_DIM if kind == "rni" else 0) \
+                   + (ANF_ROLE_DIM if kind == "anf" else 0)
         self.lit_enc = FeatureEncoder(lit_in, channels, dropout)
         self.cls_enc = FeatureEncoder(1, channels, dropout)
         if kind == "xor":
             self.xor_enc = FeatureEncoder(2, channels, dropout)
             self.layers = nn.ModuleList([XORLayer(channels, dropout) for _ in range(num_layers)])
+        elif kind == "anf":
+            self.eqn_enc = FeatureEncoder(ANF_EQN_DIM, channels, dropout)
+            self.layers = nn.ModuleList([ANFLayer(channels, dropout) for _ in range(num_layers)])
         elif kind == "gps":
             self.layers = nn.ModuleList([GPSLayer(channels, dropout=dropout) for _ in range(num_layers)])
         elif kind == "gin":
@@ -112,6 +147,8 @@ class CoreGNN(nn.Module):
             gen = None if self.training else torch.Generator(device="cpu").manual_seed(0)
             noise = torch.randn(data["lit"].num_nodes, RNI_DIM, generator=gen).to(data["lit"].x.device)
             x.append(noise)
+        if self.kind == "anf":
+            x.append(data["lit"].anf)
         return torch.cat(x, dim=1)
 
     def forward(self, data: HeteroData) -> Tensor:
@@ -121,6 +158,10 @@ class CoreGNN(nn.Module):
             h_xor = self.xor_enc(data["xor"].x)
             for layer in self.layers:
                 h_lit, h_cls, h_xor = layer(h_lit, h_cls, h_xor, data)
+        elif self.kind == "anf":
+            h_eqn = self.eqn_enc(data["eqn"].x)
+            for layer in self.layers:
+                h_lit, h_cls, h_eqn = layer(h_lit, h_cls, h_eqn, data)
         else:
             for layer in self.layers:
                 h_lit, h_cls = layer(h_lit, h_cls, data)
