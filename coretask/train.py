@@ -84,7 +84,13 @@ def main() -> None:
         return
     seed_everything(args.seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    data = {s: build_split(p, f"{args.cache}/{s}.pt", n, args.workers) for s, (p, n) in SPLITS.items()}
+    # The anf model needs the algebraic graph (equation nodes + role features) and not the pe/xor extras,
+    # so it gets its own graph cache; the other five share the pe+xor cache.
+    anf = args.model == "anf"
+    suffix = "_anf" if anf else ""
+    data = {s: build_split(p, f"{args.cache}/{s}{suffix}.pt", n, args.workers,
+                           with_pe=not anf, with_xor=not anf, with_anf=anf)
+            for s, (p, n) in SPLITS.items()}
     train = data["train22"][: args.train_n] if args.train_n else data["train22"]
     loaders = {
         "train": DataLoader(train, batch_size=args.batch, shuffle=True),

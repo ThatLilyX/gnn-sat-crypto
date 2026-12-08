@@ -14,7 +14,9 @@ Extras, computed once and cached:
 from __future__ import annotations
 
 import glob
+import math
 import os
+from functools import partial
 from multiprocessing import Pool
 
 import numpy as np
@@ -26,6 +28,12 @@ from torch_geometric.utils import coalesce, degree
 
 PE_DIM = 16          # number of Laplacian eigenvectors kept
 MIN_CORE_VARS = 7    # instances with a smaller core are degenerate (4 of 4,000 training instances)
+
+# ANF (algebraic) graph, for the "anf" model (coretask/anf.py recovers the structure from the CNF comments):
+ANF_ROLE_DIM = 7     # per variable: [is_sr, is_filter, is_output, is_lincomb, is_xorcut, is_real_unknown, clock]
+ANF_EQN_DIM = 7      # per equation group: one-hot [sr-feedback, filter, output, help, other] + [log clauses, log vars]
+_ANF_KIND = {"sr": 0, "filter": 1, "output": 2, "lincomb": 3, "xorcut": 4}
+_ANF_EQN_CAT = {"sr": 0, "f": 1, "output": 2, "help": 3}  # label's first token -> one-hot slot; else "other" (4)
 
 
 def cnf_to_graph(clauses: list[list[int]], num_var: int) -> HeteroData:
@@ -101,7 +109,48 @@ def literal_laplacian_pe(edge_index: torch.Tensor, num_lit: int, k: int = PE_DIM
     return torch.from_numpy(pe.astype(np.float32))
 
 
-def load_instance(path: str, with_pe: bool = True, with_xor: bool = True) -> HeteroData | None:
+def anf_structure(path: str, num_var: int) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Algebraic structure of one Grain-of-Salt CNF, from its comments (coretask/anf.parse_anf).
+
+    Returns (lit_role, eqn_x, eqn_lit_edge):
+      lit_role      [2*num_var, ANF_ROLE_DIM]  each variable's role, duplicated to its two literals;
+      eqn_x         [num_eqn, ANF_EQN_DIM]      one row per equation group (sorted by group id);
+      eqn_lit_edge  [2, E]                      ("eqn","lit") edges: an equation to both literals of every
+                                                variable appearing in its clauses.
+    """
+    from coretask.anf import parse_anf
+    a = parse_anf(path)
+    if a.n_vars != num_var:
+        raise ValueError(f"{path}: ANF dict has {a.n_vars} vars, CNF header has {num_var}")
+
+    times = [i.time for i in a.vars.values() if i.kind in ("sr", "filter") and i.time is not None]
+    tmax = max(times) if times else 1
+    role = torch.zeros(num_var, ANF_ROLE_DIM)
+    for v, info in a.vars.items():
+        role[v - 1, _ANF_KIND[info.kind]] = 1.0
+        if info.is_unknown:
+            role[v - 1, 5] = 1.0
+        if info.time is not None:
+            role[v - 1, 6] = info.time / tmax
+    lit_role = role.repeat_interleave(2, dim=0)  # literal 2(v-1) is -v, 2(v-1)+1 is +v; both take v's role
+
+    eqn_x, src, dst = [], [], []
+    for ei, (_, g) in enumerate(sorted(a.groups.items())):
+        row = torch.zeros(ANF_EQN_DIM)
+        row[_ANF_EQN_CAT.get(g.label.split("[")[0].split()[0], 4)] = 1.0
+        vars_in = {abs(l) for ci in g.clauses for l in a.clauses[ci][1]}
+        row[5] = math.log1p(len(g.clauses))
+        row[6] = math.log1p(len(vars_in))
+        eqn_x.append(row)
+        for v in vars_in:
+            src += [ei, ei]
+            dst += [2 * (v - 1), 2 * (v - 1) + 1]
+    eqn_x = torch.stack(eqn_x) if eqn_x else torch.zeros(0, ANF_EQN_DIM)
+    edge = torch.tensor([src, dst], dtype=torch.long).reshape(2, -1)
+    return lit_role, eqn_x, edge
+
+
+def load_instance(path: str, with_pe: bool = True, with_xor: bool = True, with_anf: bool = False) -> HeteroData | None:
     """Build the graph for one CNF; None if its core is degenerate (fewer than MIN_CORE_VARS).
 
     The core labels come from <path>.core_vars.npy (scripts/gen_core_labels.py). Without that file the graph has
@@ -126,6 +175,12 @@ def load_instance(path: str, with_pe: bool = True, with_xor: bool = True) -> Het
         data["xor"].num_nodes = len(xors)
         data["xor"].x = torch.tensor([[np.log1p(len(v)), rhs] for v, rhs in xors], dtype=torch.float32).reshape(-1, 2)
         data["xor", "lit"].edge_index = torch.tensor([src, dst], dtype=torch.long).reshape(2, -1)
+    if with_anf:
+        lit_role, eqn_x, eqn_edge = anf_structure(path, cnf.nv)
+        data["lit"].anf = lit_role
+        data["eqn"].num_nodes = eqn_x.shape[0]
+        data["eqn"].x = eqn_x
+        data["eqn", "lit"].edge_index = eqn_edge
     data.file = os.path.basename(path)
     return data
 
@@ -137,14 +192,18 @@ def _one_thread() -> None:
     threadpool_limits(1)
 
 
-def build_split(pattern: str, cache_path: str, num: int = 0, workers: int = 8) -> list[HeteroData]:
-    """Load (or build and cache) every graph matching `pattern`; `num` keeps the first N files."""
+def build_split(pattern: str, cache_path: str, num: int = 0, workers: int = 8,
+                with_pe: bool = True, with_xor: bool = True, with_anf: bool = False) -> list[HeteroData]:
+    """Load (or build and cache) every graph matching `pattern`; `num` keeps the first N files.
+
+    The graph extras (pe, xor, anf) must match the model being trained; give each extra set its own cache_path."""
     if os.path.exists(cache_path):
         return torch.load(cache_path, weights_only=False)
     files = sorted(glob.glob(pattern))
     files = files[:num] if num else files
+    loader = partial(load_instance, with_pe=with_pe, with_xor=with_xor, with_anf=with_anf)
     with Pool(workers, initializer=_one_thread) as pool:
-        graphs = [g for g in pool.map(load_instance, files, chunksize=16) if g is not None]
+        graphs = [g for g in pool.map(loader, files, chunksize=16) if g is not None]
     os.makedirs(os.path.dirname(cache_path), exist_ok=True)
     torch.save(graphs, cache_path)
     print(f"{cache_path}: {len(graphs)} graphs ({len(files) - len(graphs)} degenerate dropped)")
