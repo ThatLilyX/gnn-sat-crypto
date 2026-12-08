@@ -5,6 +5,7 @@
 # Writes runs/core/anf_s{0,1,2}/ (best.pt, metrics.json with test20 AUROC/AP, preds_test20.npz) then DONE.
 # The solver evaluation (decisions/plain at alpha 30 on every test set) is a separate step, as for the others.
 cd "$(dirname "$0")/.."
+ulimit -n 8192 2>/dev/null || true  # headroom for the graph-cache Pool beside the RL runs (default 1024 is tight)
 SENT=runs/core/anf_DONE
 [ -f "$SENT" ] && { echo "anf: already done"; exit 0; }
 for s in 0 1 2; do
