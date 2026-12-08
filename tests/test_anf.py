@@ -63,3 +63,30 @@ def test_lincomb_and_xorcut_factors_are_state_bits():
     for info in a.vars.values():
         if info.kind in ("lincomb", "xorcut"):
             assert info.factors, f"var {info.var} ({info.kind}) has no state-bit factors"
+
+
+def test_anf_graph_and_forward():
+    """The ANF graph attaches to the literal-clause graph, and the anf model runs on a batch of two."""
+    import torch
+    from torch_geometric.loader import DataLoader
+    from coretask.data import load_instance, ANF_ROLE_DIM, ANF_EQN_DIM
+    from coretask.models import CoreGNN, MODELS
+
+    assert "anf" in MODELS
+    files = sorted(glob.glob(os.path.join(HERE, "data/paper/test10/*.cnf")))[:2]
+    if len(files) < 2:
+        pytest.skip("need two CRYPTO(10) CNFs")
+    graphs = [load_instance(f, with_pe=False, with_xor=False, with_anf=True) for f in files]
+    g0 = graphs[0]
+    assert g0["lit"].anf.shape == (2 * g0["var"].num_nodes, ANF_ROLE_DIM)
+    assert g0["eqn"].x.shape[1] == ANF_EQN_DIM and g0["eqn"].num_nodes > 0
+    assert g0["eqn", "lit"].edge_index.shape[0] == 2
+    # the real-unknown flag (column 5) is set for exactly the 48 secret bits, on both of each one's literals
+    assert int(g0["lit"].anf[:, 5].sum().item()) == 2 * 48
+
+    model = CoreGNN("anf", channels=32, num_layers=2).eval()
+    batch = next(iter(DataLoader(graphs, batch_size=2)))
+    with torch.no_grad():
+        out = model(batch)
+    assert out.shape[0] == sum(g["var"].num_nodes for g in graphs)
+    assert torch.isfinite(out).all()

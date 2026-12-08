@@ -54,11 +54,16 @@ def main() -> None:
     ap.add_argument("--cache", default="data/core_cache")
     ap.add_argument("--workers", type=int, default=12, help="processes for building the graphs")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--anf", action="store_true",
+                    help="build the algebraic graph (equation nodes + role features) for the anf model; "
+                         "all --runs must then be anf models")
     args = ap.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    graphs = build_split(args.pattern or f"data/paper/{args.split}/*.cnf", f"{args.cache}/{args.split}.pt",
-                         0, args.workers)
+    suffix = "_anf" if args.anf else ""
+    graphs = build_split(args.pattern or f"data/paper/{args.split}/*.cnf",
+                         f"{args.cache}/{args.split}{suffix}.pt", 0, args.workers,
+                         with_pe=not args.anf, with_xor=not args.anf, with_anf=args.anf)
     for run_dir in args.runs:
         out = f"{run_dir}/preds_{args.split}.npz"
         if os.path.exists(out) and not args.force:
