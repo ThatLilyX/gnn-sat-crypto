@@ -11,4 +11,10 @@ start() {  # <tmux session> <config> <run dir>
 start ft15 config_rl_ft15 runs/rl_mean_ft15
 start gin  config_rl_gin  runs/rl_gin_s0
 [ -f configs/config_rl_xor.yaml ] && start xor config_rl_xor runs/rl_xor_s0
+
+# Supervised ANF model (not an RL run): its own tmux session, shares the L4 with the RL runs. Skipped once
+# runs/core/anf_DONE exists; resumes per-seed from last.pt otherwise.
+if [ ! -f runs/core/anf_DONE ] && ! tmux has-session -t anf 2>/dev/null; then
+  tmux new -d -s anf "cd $PWD && . $H/venv/bin/activate && bash scripts/run_anf.sh 2>&1 | tee -a $H/anf.log; exec bash"
+fi
 tmux ls
