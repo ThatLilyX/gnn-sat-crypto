@@ -186,10 +186,14 @@ def load_instance(path: str, with_pe: bool = True, with_xor: bool = True, with_a
 
 
 def _one_thread() -> None:
-    """Pool initializer: one BLAS thread per worker. Without it, the parallel eigendecompositions oversubscribe
-    the CPU and one graph takes ~8 s instead of ~0.3 s."""
+    """Pool initializer: one BLAS thread per worker (without it the parallel eigendecompositions oversubscribe
+    the CPU, ~8 s per graph instead of ~0.3 s), and the file_system tensor-sharing strategy so returning graphs
+    does not pass a file descriptor per tensor -- the default fd strategy exhausts a low `ulimit -n` (1024 on
+    the spot VM) once many workers run beside other jobs, which hangs the Pool with 'received 0 items of
+    ancdata'."""
     from threadpoolctl import threadpool_limits
     threadpool_limits(1)
+    torch.multiprocessing.set_sharing_strategy("file_system")
 
 
 def build_split(pattern: str, cache_path: str, num: int = 0, workers: int = 8,
@@ -201,6 +205,7 @@ def build_split(pattern: str, cache_path: str, num: int = 0, workers: int = 8,
         return torch.load(cache_path, weights_only=False)
     files = sorted(glob.glob(pattern))
     files = files[:num] if num else files
+    torch.multiprocessing.set_sharing_strategy("file_system")  # main side, to match the workers (see _one_thread)
     loader = partial(load_instance, with_pe=with_pe, with_xor=with_xor, with_anf=with_anf)
     with Pool(workers, initializer=_one_thread) as pool:
         graphs = [g for g in pool.map(loader, files, chunksize=16) if g is not None]
