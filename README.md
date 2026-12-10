@@ -65,10 +65,10 @@ reproduce the upstream RLAF experiments.
 
 Two ways to turn a GNN into solver guidance, compared head-to-head on HiTag2:
 
-- **Supervised (this project).** Label each training instance with its UNSAT core (the variables a
+- **Supervised.** Label each training instance with its UNSAT core (the variables a
   proof actually needs), train a GNN to predict every variable's core probability `p_core`, and turn
   those predictions into Glucose branching weights `w = 1 + α·p_core`. No solver in the training loop.
-- **RLAF (upstream).** Reinforcement learning from solver feedback — the GNN's weights are rewarded
+- **RLAF.** Reinforcement learning from solver feedback — the GNN's weights are rewarded
   by how much they speed the solver up (`train_rlaf.py`;
   [Running the RLAF comparison](#running-the-rlaf-comparison) below).
 
