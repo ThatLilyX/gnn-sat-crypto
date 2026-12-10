@@ -14,7 +14,7 @@ on `main`; this project's work is on `variants`.
 | `coretask/` | This project's GNN code: models, graph construction, training, prediction |
 | `coretask/anf.py` | Builds the ANF algebraic graph from each CNF — recovers the cipher's equations from the Grain-of-Salt comment lines (pure text, no solver) |
 | `coretask/data.py` | CNF → graph construction, including the XOR-aware graph (`find_xor_constraints`) |
-| `coretask/models.py` | The five CNF-graph GNN architectures (`mean`, `gin`, `gps`, `rni`, `xor`/`XORLayer`) and the `ANFLayer` that reads the ANF source graph |
+| `coretask/models.py` | The GNN architectures on the CNF graph (`mean`, `gin`, `gps`, `rni`) and the two source-graph layers (`XORLayer`, `ANFLayer`) |
 | `src/model/modules.py` | RLAF's GNN layers, including the GIN variant (`model.aggr=gin`) |
 | `eval_harness.py` | Solver-only evaluation: plain Glucose, `-rnd-init`, random weights, CryptoMiniSat |
 | `tools/` | `wl_refine.py` (1-WL colour refinement), `count_xors.py` |
@@ -64,22 +64,25 @@ compute **UNSAT-core variable labels** → train a GNN to predict each variable'
 All commands run from the repo root (`RLAF/`) inside the `rlaf` conda environment from
 [Setup](#setup) below.
 
-**Two source graphs — CNF vs ANF — and five GNN architectures.** Each instance is turned into a
-graph in two different ways, and comparing them is the heart of the project:
+**Six designs along two axes — GNN architecture and source graph.** All six start from `mean`
+(RLAF's mean-aggregation backbone on the literal–clause/CNF graph) and change exactly one thing:
 
-- **CNF graph** — the standard literal–clause graph. **Five GNN architectures** are compared on it:
-  `mean` (RLAF's mean-aggregation backbone), `gin` (sum aggregation), `gps` (global attention),
-  `rni` (random node features), and `xor` (the CNF graph augmented with one node per XOR constraint
-  recovered from the clauses, via [`coretask/data.py`](coretask/data.py) `find_xor_constraints`).
-- **ANF graph** — a *different source graph*: the cipher's own algebraic (ANF) equation graph,
-  compared head-to-head against CNF rather than being another architecture on it.
+- **GNN architecture** (on the CNF graph): `gin` (sum aggregation), `gps` (global attention),
+  `rni` (random node features).
+- **Source graph** (a different graph built from the same instance and fed to the network): the
+  **XOR-aware graph** and the **ANF algebraic graph**. These two source-graph changes are this
+  project's main graph-level contribution.
 
-Constructing the ANF source graph is this project's main graph-level contribution.
-**[`coretask/anf.py`](coretask/anf.py) builds it directly from a CNF** — it recovers the cipher's
-equations (LFSR feedback, non-linear filter, output bits) from the comment lines Grain-of-Salt
-writes into every instance (the full variable dictionary and `c group <g> <label>` equation lines),
-by pure text parsing with no solver call. That gives the network the equation structure the clause
-graph flattens away, so ANF can be measured against CNF as a source representation.
+| Source graph | `--model` | Built by | What it changes |
+|---|---|---|---|
+| **XOR-aware graph** | `xor` | [`coretask/data.py`](coretask/data.py) — `find_xor_constraints` | keeps the CNF clause nodes and adds one node per XOR constraint recovered from the clauses |
+| **ANF algebraic graph** | `anf` | [`coretask/anf.py`](coretask/anf.py) — `parse_anf` (→ [`coretask/data.py`](coretask/data.py) `anf_structure`) | the cipher's own equation graph — one node per LFSR feedback relation / filter / output bit |
+
+[`coretask/anf.py`](coretask/anf.py) builds the ANF source graph straight from a CNF — it recovers
+the cipher's equations from the comment lines Grain-of-Salt writes into every instance (the full
+variable dictionary and `c group <g> <label>` equation lines), by pure text parsing with no solver
+call, giving the network the algebra the clause graph flattens away. Both source graphs come from the
+same CNF files — no extra data.
 
 > **Data availability.** The full dataset — every split plus the UNSAT-core labels, ~8.9 GB — is
 > published at
@@ -139,10 +142,9 @@ Each run writes `runs/core/<model>_s<seed>/` with `best.pt`, `metrics.json` (tes
 `preds_test20.npz`. Defaults: 20 epochs, 128 channels, 6 layers (`coretask/train.py`). Runs are
 resumable and skip any seed already finished.
 
-Train all six designs across 3 seeds — the five CNF-graph architectures, plus the GNN on the ANF
-source graph:
+Train all six designs across 3 seeds — the architecture variants plus the two source-graph changes:
 ```bash
-bash scripts/run_all_core.sh     # CNF graph: mean, gin, gps, xor, rni — 3 seeds each
+bash scripts/run_all_core.sh     # mean, gin, gps, rni, and the XOR-aware source graph — 3 seeds each
 bash scripts/run_anf.sh          # ANF source graph — needs its own graph cache, 3 seeds
 ```
 A single run (also handy for a quick smoke test):
