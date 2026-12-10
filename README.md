@@ -29,7 +29,7 @@ relicense the GPLv3 components below, which remain under their own terms.
 | Component | Path | License | Copyright |
 |---|---|---|---|
 | RLAF (base framework) | `/` (`LICENSE`) | MIT | © 2025 toenshoff (Jan Tönshoff & Martin Grohe) |
-| My project additions | `coretask/`, `tools/`, `scripts/` | MIT | © 2026 Lily Xiong |
+| My project additions | `coretask/`, `tools/`, `scripts/` | MIT | © 2026 ThatLilyX |
 | Glucose | `solvers/glucose/` | MIT | © 2023 Gilles Audemard |
 | Glucose (weighted) | `solvers/glucose_weighted/` | MIT | © 2023 Gilles Audemard |
 | CaDiCaL | `third_party/cadical/` | MIT | © Biere et al. |
