@@ -196,30 +196,36 @@ Baselines and the label-based oracle: `scripts/eval_baselines.py`, `scripts/orac
 
 ### 6. Running the RLAF comparison
 
-The reinforcement-learning side of the comparison uses RLAF's own entry points (upstream code,
-unchanged) on the **crypto** task that matches this project. They need RLAF's crypto data — the
-figshare download (see [Setup](#setup)), which carries its own `data/training`, `data/validation`
-layout.
+The other half of the project trains the GNN RLAF's way — reinforcement learning (GRPO) that rewards
+fewer solver decisions — instead of on supervised core labels, so the two training signals can be
+compared. These runs call `train_rlaf.py` (upstream, unchanged) through this project's wrapper
+[`scripts/run_rl_train.sh`](scripts/run_rl_train.sh) with the configs in `configs/`; they use the same
+CRYPTO data from step 1 (`data/paper/...`) and a GPU (trained on an L4). Each run resumes after a spot
+preemption — it continues from `<run>/last.pt` and skips a run already marked `DONE`.
 
-Train the RLAF-guided crypto models (Glucose is the solver used throughout this project; march is the
-secondary branching-heuristic solver):
+Train the two base RL policies (identical settings, only the layer differs, so they compare directly):
 ```bash
-python train_rlaf.py model_name=GNN_Glucose_Crypto solver.solver=glucose dataset.train_path=data/training/crypto/*.cnf dataset.val_path=data/validation/crypto/*.cnf optim.lr=0.00005 training.kl_penalty=0.1
-python train_rlaf.py model_name=GNN_March_Crypto   solver.solver=march   dataset.train_path=data/training/crypto/*.cnf dataset.val_path=data/validation/crypto/*.cnf optim.lr=0.00001 training.kl_penalty=0.1
+bash scripts/run_rl_train.sh config_rl_short runs/rl_mean_s0   # mean backbone, 200-iteration GRPO
+bash scripts/run_rl_train.sh config_rl_gin   runs/rl_gin_s0    # GIN backbone
 ```
 
-Train RLAF's own supervised core model on crypto (its core-prediction baseline, distinct from this
-project's `coretask` pipeline):
+**Fine-tuning step — the best guide overall.** `config_rl_ft15` continues GRPO from the mean policy's
+`best.pt` on the harder CRYPTO(15) instances ([`configs/config_rl_ft15.yaml`](configs/config_rl_ft15.yaml)).
+It is the one model that pulls clearly ahead on the hardest test set — **0.44× plain decisions on
+CRYPTO(10)**, against 0.67× for the un-fine-tuned mean policy:
 ```bash
-python train_supervised.py model_name=GNN_Core_Crypto target=core dataset.train_path=data/training/crypto/*.cnf dataset.val_path=data/validation/crypto/*.cnf
+bash scripts/run_rl_train.sh config_rl_ft15 runs/rl_mean_ft15  # fine-tune the mean policy on CRYPTO(15)
+```
+Or launch every RL run at once, each in its own tmux session sharing the GPU:
+```bash
+bash scripts/start_rl_queue.sh
 ```
 
-Evaluate on the crypto set (results written to `solver_stats.csv` in the model dir); use
-`is_supervised=True` for the supervised model:
+Score every RL policy (mean, GIN, fine-tune) on all five test sets with
+[`scripts/run_rl_eval.sh`](scripts/run_rl_eval.sh). An RL policy sets Glucose's weights directly, so
+there is no α to choose:
 ```bash
-python evaluate_guided_solver.py model_name=GNN_Glucose_Crypto dataset.eval_path=data/validation/crypto/*.cnf
-python evaluate_guided_solver.py model_name=GNN_Core_Crypto    dataset.eval_path=data/validation/crypto/*.cnf is_supervised=True pred_scale=10.0
-python evaluate_base_solver.py   solver.solver=glucose          dataset.eval_path=data/validation/crypto/*.cnf   # base (unguided) → runs/glucose/solver_stats.csv
+bash scripts/run_rl_eval.sh     # → results/rlcmp_test{20,18,15,12,10}
 ```
 
 ## Third-party components & licenses
