@@ -3,7 +3,7 @@
 Writes into blog/figures/:
   fig04_wl_refinement.gif   1-WL on a toy CNF, one frame per round, until the colours stop changing
   fig04_wl_refinement.png   the same rounds as a static strip, plus the mean-without-degree control
-  fig10_wl_diagnostic.png   the Nov 20 diagnostic on 300 real HiTag2 instances (numbers from notes/SETUP_NOTES.md)
+  fig10_wl_diagnostic.png   the Nov 20 diagnostic on 300 real HiTag2 instances
 
 The refinement below is a short copy of tools/wl_refine.py's `refine` that also records node colours per round;
 the script asserts that its final variable partition equals the one tools/wl_refine.py computes.
@@ -171,7 +171,7 @@ def main():
                                     f"{var_classes(mean_hist[-1][0])} variable class after any number of rounds")
     S.save(fig, "fig04_wl_refinement.png")
 
-    # fig10: diagnostic on real instances (SETUP_NOTES.md, "does RLAF's mean aggregation reach the 1-WL partition?")
+    # fig10: diagnostic on real instances ("does RLAF's mean aggregation reach the 1-WL partition?")
     sets = ["val22 (200 instances)", "test20 (100 instances)"]
     all_vars = [27.2, 24.7]          # share of variables tied, 1-WL = RLAF mean with degree features
     branchable = [0.0, 0.0]          # same, among variables in at least one non-unit clause

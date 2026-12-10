@@ -1,0 +1,186 @@
+=== test20 (19:04:12) ===
+/Users/lilyxiong/Coding/cs224w-rlaf/RLAF/src/model/model.py:119: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  state_dict = torch.load(ckpt_path, map_location="cpu")  # lets GPU-trained checkpoints load on a Mac
+[plain] results/rl_test20/plain.csv exists, skipping (--force to rerun)
+
+[policy-rl_gin_s0-best] GNN forward on CPU: mean 0.220 s per instance
+[policy-rl_gin_s0-best] 20/100 runs, 0 s
+[policy-rl_gin_s0-best] 40/100 runs, 1 s
+[policy-rl_gin_s0-best] 60/100 runs, 1 s
+[policy-rl_gin_s0-best] 80/100 runs, 1 s
+[policy-rl_gin_s0-best] 100/100 runs, 2 s
+[policy-rl_gin_s0-best] wrote results/rl_test20/policy-rl_gin_s0-best.csv (100 runs, 0 timeouts)
+| config | runs | timeouts | mean decisions | median decisions | mean wall s | median wall s | mean solver CPU s | decisions / plain | wall / plain | fewer decisions than plain |
+|---|---|---|---|---|---|---|---|---|---|---|
+| plain | 500 | 0 | 45,692 | 36,894 | 2.128 | 1.400 | 2.118 | 1.00x | 1.00x | 0% |
+| random_w | 500 | 0 | 11,117 | 8,484 | 0.366 | 0.259 | 0.359 | 0.24x | 0.17x | 100% |
+| policy-rl_gin_s0-best | 100 | 0 | 3,704 | 3,196 | 0.188 | 0.182 | 0.047 | 0.08x | 0.09x | 100% |
+| policy-rl_mean_s0-best | 500 | 0 | 3,669 | 3,216 | 0.139 | 0.127 | 0.133 | 0.08x | 0.07x | 100% |
+| policy-rl_mean_s0-iter=0 | 500 | 0 | 45,953 | 37,546 | 2.165 | 1.490 | 2.155 | 1.01x | 1.02x | 7% |
+
+100 instances x seeds [1, 2, 3, 4, 5]. Wall = one solver process per run (start-up, parsing, solving), runs executed in parallel. Ratios are ratios of means over the same (instance, seed) pairs where both runs finished. CryptoMiniSat counts decisions differently from Glucose, so compare it on time.
+policy-rl_gin_s0-best: GNN forward (CPU, batch size 1) adds 0.220 s per instance on top of the solver time.
+policy-rl_mean_s0-best: GNN forward (CPU, batch size 1) adds 0.300 s per instance on top of the solver time.
+policy-rl_mean_s0-iter=0: GNN forward (CPU, batch size 1) adds 0.298 s per instance on top of the solver time.
+
+=== test18 (19:04:39) ===
+/Users/lilyxiong/Coding/cs224w-rlaf/RLAF/src/model/model.py:119: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  state_dict = torch.load(ckpt_path, map_location="cpu")  # lets GPU-trained checkpoints load on a Mac
+[plain] results/test18/plain.csv exists, skipping (--force to rerun)
+
+[policy-rl_gin_s0-best] GNN forward on CPU: mean 0.244 s per instance
+[policy-rl_gin_s0-best] 20/100 runs, 1 s
+[policy-rl_gin_s0-best] 40/100 runs, 1 s
+[policy-rl_gin_s0-best] 60/100 runs, 2 s
+[policy-rl_gin_s0-best] 80/100 runs, 2 s
+[policy-rl_gin_s0-best] 100/100 runs, 2 s
+[policy-rl_gin_s0-best] wrote results/test18/policy-rl_gin_s0-best.csv (100 runs, 0 timeouts)
+| config | runs | timeouts | mean decisions | median decisions | mean wall s | median wall s | mean solver CPU s | decisions / plain | wall / plain | fewer decisions than plain |
+|---|---|---|---|---|---|---|---|---|---|---|
+| plain | 500 | 0 | 95,423 | 101,206 | 2.141 | 2.363 | 2.107 | 1.00x | 1.00x | 0% |
+| rnd_init | 500 | 0 | 39,529 | 34,130 | 0.746 | 0.592 | 0.712 | 0.41x | 0.35x | 99% |
+| random_w | 500 | 0 | 38,152 | 31,472 | 0.654 | 0.498 | 0.632 | 0.40x | 0.31x | 98% |
+| cms_gj_on | 500 | 0 | 19,182 | 18,105 | 0.516 | 0.495 | 0.508 | 0.20x | 0.24x | 100% |
+| core-gin_s0-a30 | 100 | 0 | 17,728 | 15,697 | 0.253 | 0.224 | 0.209 | 0.19x | 0.12x | 100% |
+| core-gin_s1-a30 | 100 | 0 | 17,586 | 15,318 | 0.252 | 0.220 | 0.217 | 0.18x | 0.12x | 100% |
+| core-gin_s2-a30 | 100 | 0 | 17,349 | 15,215 | 0.249 | 0.214 | 0.216 | 0.18x | 0.12x | 100% |
+| core-gps_s0-a30 | 100 | 0 | 17,228 | 14,792 | 0.258 | 0.219 | 0.218 | 0.18x | 0.12x | 100% |
+| core-gps_s1-a30 | 100 | 0 | 17,823 | 15,570 | 0.263 | 0.226 | 0.226 | 0.19x | 0.12x | 100% |
+| core-gps_s2-a30 | 100 | 0 | 17,616 | 15,566 | 0.260 | 0.223 | 0.222 | 0.18x | 0.12x | 100% |
+| core-mean_s0-a30 | 100 | 0 | 17,096 | 14,866 | 0.261 | 0.224 | 0.213 | 0.18x | 0.12x | 100% |
+| core-mean_s1-a30 | 100 | 0 | 17,272 | 15,562 | 0.264 | 0.228 | 0.215 | 0.18x | 0.12x | 100% |
+| core-mean_s2-a30 | 100 | 0 | 17,315 | 14,978 | 0.258 | 0.215 | 0.216 | 0.18x | 0.12x | 100% |
+| core-rni_s0-a30 | 100 | 0 | 17,243 | 15,706 | 0.254 | 0.223 | 0.216 | 0.18x | 0.12x | 100% |
+| core-rni_s1-a30 | 100 | 0 | 17,313 | 14,833 | 0.257 | 0.229 | 0.215 | 0.18x | 0.12x | 100% |
+| core-rni_s2-a30 | 100 | 0 | 17,082 | 14,983 | 0.253 | 0.211 | 0.210 | 0.18x | 0.12x | 100% |
+| core-xor_s0-a30 | 100 | 0 | 17,165 | 14,516 | 0.254 | 0.219 | 0.213 | 0.18x | 0.12x | 100% |
+| core-xor_s1-a30 | 100 | 0 | 17,266 | 15,268 | 0.258 | 0.220 | 0.215 | 0.18x | 0.12x | 100% |
+| core-xor_s2-a30 | 100 | 0 | 17,143 | 14,516 | 0.259 | 0.221 | 0.215 | 0.18x | 0.12x | 100% |
+| policy-rl_gin_s0-best | 100 | 0 | 13,176 | 11,087 | 0.270 | 0.252 | 0.181 | 0.14x | 0.13x | 100% |
+| policy-rl_mean_s0-best | 100 | 0 | 12,804 | 10,460 | 0.226 | 0.206 | 0.145 | 0.13x | 0.11x | 100% |
+
+100 instances x seeds [1, 2, 3, 4, 5]. Wall = one solver process per run (start-up, parsing, solving), runs executed in parallel. Ratios are ratios of means over the same (instance, seed) pairs where both runs finished. CryptoMiniSat counts decisions differently from Glucose, so compare it on time.
+policy-rl_gin_s0-best: GNN forward (CPU, batch size 1) adds 0.244 s per instance on top of the solver time.
+policy-rl_mean_s0-best: GNN forward (CPU, batch size 1) adds 0.219 s per instance on top of the solver time.
+
+=== test15 (19:05:09) ===
+/Users/lilyxiong/Coding/cs224w-rlaf/RLAF/src/model/model.py:119: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  state_dict = torch.load(ckpt_path, map_location="cpu")  # lets GPU-trained checkpoints load on a Mac
+[plain] results/test15/plain.csv exists, skipping (--force to rerun)
+
+[policy-rl_gin_s0-best] GNN forward on CPU: mean 0.259 s per instance
+[policy-rl_gin_s0-best] 20/100 runs, 4 s
+[policy-rl_gin_s0-best] 40/100 runs, 9 s
+[policy-rl_gin_s0-best] 60/100 runs, 12 s
+[policy-rl_gin_s0-best] 80/100 runs, 16 s
+[policy-rl_gin_s0-best] 100/100 runs, 20 s
+[policy-rl_gin_s0-best] wrote results/test15/policy-rl_gin_s0-best.csv (100 runs, 0 timeouts)
+| config | runs | timeouts | mean decisions | median decisions | mean wall s | median wall s | mean solver CPU s | decisions / plain | wall / plain | fewer decisions than plain |
+|---|---|---|---|---|---|---|---|---|---|---|
+| plain | 500 | 0 | 232,808 | 203,322 | 5.474 | 4.846 | 5.386 | 1.00x | 1.00x | 0% |
+| rnd_init | 500 | 0 | 179,639 | 178,528 | 3.983 | 4.060 | 3.934 | 0.77x | 0.73x | 97% |
+| random_w | 500 | 0 | 196,826 | 186,974 | 4.071 | 4.015 | 3.972 | 0.85x | 0.74x | 75% |
+| cms_gj_on | 500 | 0 | 82,512 | 66,782 | 1.931 | 1.600 | 1.915 | 0.35x | 0.35x | 100% |
+| core-gin_s0-a30 | 100 | 0 | 108,361 | 94,140 | 1.970 | 1.722 | 1.940 | 0.47x | 0.36x | 100% |
+| core-gin_s1-a30 | 100 | 0 | 107,538 | 91,871 | 1.930 | 1.739 | 1.898 | 0.46x | 0.35x | 100% |
+| core-gin_s2-a30 | 100 | 0 | 107,473 | 95,426 | 1.948 | 1.737 | 1.919 | 0.46x | 0.35x | 100% |
+| core-gps_s0-a30 | 100 | 0 | 108,124 | 93,694 | 2.157 | 1.895 | 2.091 | 0.46x | 0.39x | 100% |
+| core-gps_s1-a30 | 100 | 0 | 109,219 | 95,374 | 2.088 | 1.877 | 2.055 | 0.47x | 0.38x | 100% |
+| core-gps_s2-a30 | 100 | 0 | 109,018 | 96,647 | 2.120 | 1.906 | 2.090 | 0.47x | 0.39x | 100% |
+| core-mean_s0-a30 | 100 | 0 | 104,312 | 92,330 | 2.074 | 1.843 | 2.043 | 0.45x | 0.38x | 100% |
+| core-mean_s1-a30 | 100 | 0 | 105,368 | 94,396 | 2.124 | 1.878 | 2.091 | 0.45x | 0.39x | 100% |
+| core-mean_s2-a30 | 100 | 0 | 104,867 | 92,728 | 2.118 | 1.859 | 2.089 | 0.45x | 0.39x | 100% |
+| core-rni_s0-a30 | 100 | 0 | 105,993 | 93,502 | 2.250 | 1.976 | 2.170 | 0.46x | 0.41x | 100% |
+| core-rni_s1-a30 | 100 | 0 | 106,531 | 92,777 | 2.186 | 1.886 | 2.153 | 0.46x | 0.40x | 100% |
+| core-rni_s2-a30 | 100 | 0 | 105,485 | 91,733 | 2.134 | 1.893 | 2.105 | 0.45x | 0.39x | 100% |
+| core-xor_s0-a30 | 100 | 0 | 106,728 | 92,027 | 2.132 | 1.876 | 2.102 | 0.46x | 0.39x | 100% |
+| core-xor_s1-a30 | 100 | 0 | 107,478 | 93,766 | 2.138 | 1.889 | 2.106 | 0.46x | 0.39x | 100% |
+| core-xor_s2-a30 | 100 | 0 | 106,651 | 92,097 | 2.121 | 1.900 | 2.090 | 0.46x | 0.39x | 100% |
+| policy-rl_gin_s0-best | 100 | 0 | 93,104 | 80,798 | 2.119 | 1.842 | 2.044 | 0.40x | 0.39x | 100% |
+| policy-rl_mean_s0-best | 100 | 0 | 86,062 | 73,926 | 1.559 | 1.320 | 1.517 | 0.37x | 0.28x | 100% |
+
+100 instances x seeds [1, 2, 3, 4, 5]. Wall = one solver process per run (start-up, parsing, solving), runs executed in parallel. Ratios are ratios of means over the same (instance, seed) pairs where both runs finished. CryptoMiniSat counts decisions differently from Glucose, so compare it on time.
+policy-rl_gin_s0-best: GNN forward (CPU, batch size 1) adds 0.259 s per instance on top of the solver time.
+policy-rl_mean_s0-best: GNN forward (CPU, batch size 1) adds 0.236 s per instance on top of the solver time.
+
+=== test12 (19:05:58) ===
+/Users/lilyxiong/Coding/cs224w-rlaf/RLAF/src/model/model.py:119: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  state_dict = torch.load(ckpt_path, map_location="cpu")  # lets GPU-trained checkpoints load on a Mac
+[plain] results/test12/plain.csv exists, skipping (--force to rerun)
+
+[policy-rl_gin_s0-best] GNN forward on CPU: mean 0.285 s per instance
+[policy-rl_gin_s0-best] 20/100 runs, 43 s
+[policy-rl_gin_s0-best] 40/100 runs, 87 s
+[policy-rl_gin_s0-best] 60/100 runs, 124 s
+[policy-rl_gin_s0-best] 80/100 runs, 154 s
+[policy-rl_gin_s0-best] 100/100 runs, 180 s
+[policy-rl_gin_s0-best] wrote results/test12/policy-rl_gin_s0-best.csv (100 runs, 0 timeouts)
+| config | runs | timeouts | mean decisions | median decisions | mean wall s | median wall s | mean solver CPU s | decisions / plain | wall / plain | fewer decisions than plain |
+|---|---|---|---|---|---|---|---|---|---|---|
+| plain | 300 | 0 | 961,377 | 823,768 | 25.547 | 19.389 | 25.365 | 1.00x | 1.00x | 0% |
+| rnd_init | 300 | 0 | 708,893 | 662,424 | 16.481 | 15.334 | 16.357 | 0.74x | 0.65x | 80% |
+| random_w | 300 | 0 | 970,891 | 884,808 | 22.431 | 19.512 | 22.270 | 1.01x | 0.88x | 30% |
+| cms_gj_on | 300 | 0 | 669,545 | 617,244 | 18.064 | 15.832 | 17.979 | 0.70x | 0.71x | 86% |
+| core-gin_s0-a30 | 100 | 0 | 629,040 | 604,580 | 14.905 | 14.515 | 14.848 | 0.65x | 0.58x | 96% |
+| core-gin_s1-a30 | 100 | 0 | 626,134 | 590,226 | 14.454 | 14.010 | 14.382 | 0.65x | 0.57x | 96% |
+| core-gin_s2-a30 | 100 | 0 | 633,389 | 599,790 | 14.263 | 13.781 | 14.173 | 0.66x | 0.56x | 96% |
+| core-gps_s0-a30 | 100 | 0 | 631,598 | 593,902 | 14.469 | 13.756 | 14.375 | 0.66x | 0.57x | 96% |
+| core-gps_s1-a30 | 100 | 0 | 635,646 | 594,200 | 14.298 | 13.418 | 14.203 | 0.66x | 0.56x | 96% |
+| core-gps_s2-a30 | 100 | 0 | 638,380 | 625,533 | 14.350 | 13.958 | 14.258 | 0.66x | 0.56x | 97% |
+| core-mean_s0-a30 | 100 | 0 | 608,932 | 607,294 | 13.983 | 13.397 | 13.891 | 0.63x | 0.55x | 95% |
+| core-mean_s1-a30 | 100 | 0 | 614,780 | 586,804 | 14.032 | 13.198 | 13.940 | 0.64x | 0.55x | 95% |
+| core-mean_s2-a30 | 100 | 0 | 615,353 | 595,356 | 14.146 | 13.641 | 14.049 | 0.64x | 0.55x | 96% |
+| core-rni_s0-a30 | 100 | 0 | 616,918 | 588,996 | 13.842 | 12.887 | 13.749 | 0.64x | 0.54x | 94% |
+| core-rni_s1-a30 | 100 | 0 | 622,311 | 599,458 | 13.986 | 13.349 | 13.837 | 0.65x | 0.55x | 98% |
+| core-rni_s2-a30 | 100 | 0 | 618,673 | 586,322 | 13.877 | 13.313 | 13.788 | 0.64x | 0.54x | 98% |
+| core-xor_s0-a30 | 100 | 0 | 634,628 | 595,319 | 13.917 | 13.390 | 13.843 | 0.66x | 0.54x | 94% |
+| core-xor_s1-a30 | 100 | 0 | 641,086 | 614,346 | 14.029 | 13.465 | 13.955 | 0.67x | 0.55x | 91% |
+| core-xor_s2-a30 | 100 | 0 | 631,617 | 596,061 | 13.892 | 13.089 | 13.829 | 0.66x | 0.54x | 96% |
+| policy-rl_gin_s0-best | 100 | 0 | 585,072 | 535,388 | 20.946 | 19.638 | 19.422 | 0.61x | 0.82x | 96% |
+| policy-rl_mean_s0-best | 100 | 0 | 561,362 | 533,440 | 13.060 | 12.346 | 12.862 | 0.58x | 0.51x | 100% |
+
+100 instances x seeds [1, 2, 3]. Wall = one solver process per run (start-up, parsing, solving), runs executed in parallel. Ratios are ratios of means over the same (instance, seed) pairs where both runs finished. CryptoMiniSat counts decisions differently from Glucose, so compare it on time.
+policy-rl_gin_s0-best: GNN forward (CPU, batch size 1) adds 0.285 s per instance on top of the solver time.
+policy-rl_mean_s0-best: GNN forward (CPU, batch size 1) adds 0.246 s per instance on top of the solver time.
+
+=== test10 (19:09:29) ===
+/Users/lilyxiong/Coding/cs224w-rlaf/RLAF/src/model/model.py:119: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  state_dict = torch.load(ckpt_path, map_location="cpu")  # lets GPU-trained checkpoints load on a Mac
+[plain] results/test10/plain.csv exists, skipping (--force to rerun)
+
+[policy-rl_gin_s0-best] GNN forward on CPU: mean 0.303 s per instance
+[policy-rl_gin_s0-best] 20/100 runs, 169 s
+[policy-rl_gin_s0-best] 40/100 runs, 309 s
+[policy-rl_gin_s0-best] 60/100 runs, 446 s
+[policy-rl_gin_s0-best] 80/100 runs, 552 s
+[policy-rl_gin_s0-best] 100/100 runs, 699 s
+[policy-rl_gin_s0-best] wrote results/test10/policy-rl_gin_s0-best.csv (100 runs, 0 timeouts)
+| config | runs | timeouts | mean decisions | median decisions | mean wall s | median wall s | mean solver CPU s | decisions / plain | wall / plain | fewer decisions than plain |
+|---|---|---|---|---|---|---|---|---|---|---|
+| plain | 300 | 3 | 3,628,798 | 2,629,627 | 137.763 | 82.255 | 128.789 | 1.00x | 1.00x | 0% |
+| rnd_init | 300 | 0 | 2,383,947 | 2,112,560 | 72.549 | 61.409 | 72.200 | 0.65x | 0.56x | 74% |
+| random_w | 300 | 1 | 3,299,363 | 2,925,062 | 104.166 | 86.216 | 100.814 | 0.90x | 0.78x | 30% |
+| cms_gj_on | 300 | 3 | 3,274,025 | 3,310,058 | 133.966 | 116.107 | 133.410 | 0.90x | 1.03x | 44% |
+| core-gin_s0-a30 | 100 | 0 | 2,213,406 | 2,132,040 | 61.162 | 57.673 | 60.888 | 0.61x | 0.47x | 85% |
+| core-gin_s1-a30 | 100 | 0 | 2,179,559 | 2,068,932 | 59.499 | 54.029 | 59.201 | 0.60x | 0.46x | 88% |
+| core-gin_s2-a30 | 100 | 0 | 2,248,342 | 2,128,612 | 58.829 | 55.187 | 58.570 | 0.62x | 0.46x | 86% |
+| core-gps_s0-a30 | 100 | 0 | 2,197,221 | 2,050,108 | 59.103 | 56.102 | 58.808 | 0.60x | 0.46x | 85% |
+| core-gps_s1-a30 | 100 | 0 | 2,250,944 | 2,116,596 | 60.364 | 55.930 | 60.097 | 0.62x | 0.47x | 82% |
+| core-gps_s2-a30 | 100 | 0 | 2,257,958 | 2,123,890 | 61.550 | 56.137 | 61.212 | 0.62x | 0.48x | 85% |
+| core-mean_s0-a30 | 100 | 0 | 2,071,849 | 1,966,221 | 60.207 | 54.748 | 59.947 | 0.57x | 0.47x | 86% |
+| core-mean_s1-a30 | 100 | 0 | 2,104,525 | 1,950,089 | 61.879 | 57.263 | 61.576 | 0.58x | 0.48x | 90% |
+| core-mean_s2-a30 | 100 | 0 | 2,146,239 | 2,093,032 | 64.974 | 60.032 | 64.626 | 0.59x | 0.50x | 86% |
+| core-rni_s0-a30 | 100 | 0 | 2,121,267 | 2,032,120 | 60.712 | 56.891 | 60.389 | 0.58x | 0.47x | 87% |
+| core-rni_s1-a30 | 100 | 0 | 2,127,125 | 2,042,923 | 60.144 | 55.467 | 59.847 | 0.58x | 0.47x | 84% |
+| core-rni_s2-a30 | 100 | 0 | 2,124,665 | 1,981,890 | 59.804 | 54.044 | 59.489 | 0.58x | 0.46x | 88% |
+| core-xor_s0-a30 | 100 | 0 | 2,246,739 | 2,075,049 | 60.571 | 55.230 | 60.251 | 0.62x | 0.47x | 86% |
+| core-xor_s1-a30 | 100 | 0 | 2,216,189 | 2,043,777 | 59.396 | 54.922 | 59.103 | 0.61x | 0.46x | 81% |
+| core-xor_s2-a30 | 100 | 0 | 2,229,560 | 2,120,771 | 60.207 | 55.705 | 59.911 | 0.61x | 0.47x | 84% |
+| policy-rl_gin_s0-best | 100 | 0 | 2,223,440 | 2,021,258 | 76.805 | 70.118 | 74.083 | 0.61x | 0.59x | 84% |
+| policy-rl_mean_s0-best | 100 | 0 | 2,165,961 | 2,007,430 | 64.293 | 57.765 | 63.983 | 0.59x | 0.50x | 86% |
+
+100 instances x seeds [1, 2, 3]. Wall = one solver process per run (start-up, parsing, solving), runs executed in parallel. Ratios are ratios of means over the same (instance, seed) pairs where both runs finished. CryptoMiniSat counts decisions differently from Glucose, so compare it on time.
+policy-rl_gin_s0-best: GNN forward (CPU, batch size 1) adds 0.303 s per instance on top of the solver time.
+policy-rl_mean_s0-best: GNN forward (CPU, batch size 1) adds 0.257 s per instance on top of the solver time.
+
+ALL GIN SCORING DONE 19:21:42

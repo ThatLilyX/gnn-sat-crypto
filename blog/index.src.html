@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Do More Expressive GNNs Guide SAT Solvers Better on Cryptanalysis Instances?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE work: a technical blog post, written like the author's own course notes
+   IDEA the "From Ciphers to RLAF" course page: lesson rail, defined terms, worked examples, labs
+   PICTURE the pipeline from formula to solver, then one drawn figure per idea, data figures from the logs
+   COLOUR course-page palette: blue-grey ground, teal = literals and the point of a figure, rust = clauses, violet = XOR
+   TYPE Bricolage Grotesque headings, Source Serif 4 body, IBM Plex Mono for code and labels
+   LAYOUT sticky outline on the left, one 68ch column; below 860px the outline folds above the text */
+:root{
+  --bg:#f5f7f8; --surface:#ffffff; --fg:#14202a; --muted:#56636e; --rule:#d5dde2;
+  --accent:#0d6b70; --accent-soft:#e1f0f0; --bit:#a24a1f; --code-bg:#edf1f3; --xor:#5b4bc4; --xor-soft:#e9e6fa; --idle:#c3ccd2;
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-body:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --s-1:.8125rem; --s0:1.0625rem; --s1:1.25rem; --s2:1.6rem; --s3:2.3rem;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1519; --surface:#151d22; --fg:#e2e8ec; --muted:#97a5b0; --rule:#2a363e;
+  --accent:#5cc0c5; --accent-soft:#16302f; --bit:#e59a6c; --code-bg:#1b252b; --xor:#a99cff; --xor-soft:#24203f; --idle:#3a4750; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1519; --surface:#151d22; --fg:#e2e8ec; --muted:#97a5b0; --rule:#2a363e;
+  --accent:#5cc0c5; --accent-soft:#16302f; --bit:#e59a6c; --code-bg:#1b252b; --xor:#a99cff; --xor-soft:#24203f; --idle:#3a4750; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:var(--s0);line-height:1.62;overflow-x:clip;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:64px}
+img{max-width:100%}
+.shell{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px}
+@media (max-width:860px){.shell{grid-template-columns:minmax(0,1fr);gap:0}}
+nav.rail{position:sticky;top:28px;align-self:start;padding-top:28px;font-family:var(--f-display);max-height:calc(100vh - 28px);overflow-y:auto;padding-bottom:28px}
+nav.rail .brand{font-size:var(--s-1);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+nav.rail ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+nav.rail a{display:grid;grid-template-columns:2.2em 1fr;gap:4px;padding:6px 8px;border-radius:6px;color:var(--fg);text-decoration:none;font-size:.95rem;line-height:1.3}
+nav.rail a:hover{background:var(--accent-soft)}
+nav.rail a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+nav.rail a span.n{font-family:var(--f-mono);font-size:var(--s-1);color:var(--accent);padding-top:2px}
+nav.rail ol.sub{gap:0;margin:0 0 6px 2.2em;border-left:1px solid var(--rule)}
+nav.rail ol.sub a{grid-template-columns:2.4em 1fr;padding:3px 8px;font-size:.82rem;color:var(--muted)}
+nav.rail ol.sub a span.n{font-size:.72rem}
+nav.rail a.on{background:var(--accent-soft);color:var(--fg)}
+@media (max-width:860px){nav.rail{position:static;max-height:none;overflow:visible;padding-top:24px;border-bottom:1px solid var(--rule);padding-bottom:16px}
+  nav.rail ol{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))} nav.rail ol.sub{display:none}}
+main{min-width:0;max-width:68ch;padding-top:28px}
+header.top .byline{font-family:var(--f-display);font-size:var(--s-1);color:var(--muted);margin:0 0 18px}
+header.top h1{font-family:var(--f-display);font-weight:700;font-size:var(--s3);line-height:1.08;margin:0 0 12px;text-wrap:balance;letter-spacing:-.01em}
+header.top p.lede{font-size:var(--s1);color:var(--muted);margin:0 0 14px;line-height:1.45}
+.meta{font-family:var(--f-mono);font-size:var(--s-1);color:var(--muted)}
+.pipeline{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:center;margin:18px 0 8px;font-family:var(--f-mono);font-size:var(--s-1)}
+.pipeline span.st{border:1px solid var(--rule);background:var(--surface);padding:3px 8px;border-radius:4px}
+.pipeline span.ar{color:var(--muted)}
+section.lesson{border-top:1px solid var(--rule);margin-top:56px;padding-top:28px;scroll-margin-top:16px}
+.opening{border-top:1px solid var(--rule);margin:40px 0 32px;padding-top:28px;scroll-margin-top:16px}
+.eyebrow{font-family:var(--f-mono);font-size:var(--s-1);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h2{font-family:var(--f-display);font-weight:700;font-size:var(--s2);line-height:1.15;margin:6px 0 10px;text-wrap:balance}
+h3{font-family:var(--f-display);font-weight:500;font-size:var(--s1);margin:30px 0 6px;text-wrap:balance;scroll-margin-top:16px}
+h4.sub{font-family:var(--f-display);font-weight:500;font-size:var(--s0);margin:22px 0 6px}
+p{margin:0 0 14px}
+.goal{color:var(--muted);font-style:italic;margin-bottom:18px}
+dfn{font-style:normal;font-weight:600;color:var(--accent)}
+code{font-family:var(--f-mono);font-size:.86em;background:var(--code-bg);padding:1px 5px;border-radius:3px}
+pre{background:var(--code-bg);border:1px solid var(--rule);border-radius:6px;padding:10px 14px;margin:10px 0 8px;overflow-x:auto;line-height:1.5}
+pre code{background:none;padding:0;font-size:.8rem;white-space:pre}
+pre .cm{color:var(--muted)}
+.after{font-size:.97rem}
+.eq{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:4px 14px;margin:10px 0 16px;overflow-x:auto;overflow-y:hidden}
+mjx-container[display="true"]{margin:.6em 0 !important;max-width:100%;overflow-x:auto;overflow-y:hidden}
+mjx-container{color:inherit}
+ul,ol.body{margin:0 0 14px;padding-left:1.3em}
+li{margin-bottom:6px}
+.tbl{overflow-x:auto;margin:10px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:var(--f-display);font-weight:500;font-size:var(--s-1);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--f-mono);font-size:.88rem;white-space:nowrap}
+tr.hi td{background:var(--accent-soft)}
+.key{border-left:3px solid var(--accent);background:var(--accent-soft);padding:10px 14px;margin:16px 0;border-radius:0 6px 6px 0}
+.key p:last-child{margin:0}
+.terms{border-left:3px solid var(--accent);background:var(--accent-soft);padding:10px 14px 12px;margin:14px 0 18px;border-radius:0 6px 6px 0;font-size:.95rem}
+.terms .tt{font-family:var(--f-display);font-size:var(--s-1);text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:8px}
+.terms dl{margin:0;display:grid;grid-template-columns:minmax(8em,13em) 1fr;gap:8px 16px}
+.terms dt{font-weight:600;font-family:var(--f-display)}
+.terms dd{margin:0}
+.terms .eg{color:var(--muted)}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr;gap:2px}.terms dd{margin-bottom:8px}}
+.ex{border:1px dashed var(--rule);border-radius:6px;padding:8px 14px;margin:8px 0 16px;background:var(--surface)}
+.ex::before{content:"Example";display:block;font-family:var(--f-mono);font-size:var(--s-1);text-transform:uppercase;letter-spacing:.08em;color:var(--bit);margin-bottom:4px}
+.ex p{margin:0 0 8px}
+.ex p:last-child{margin:0}
+.ex ol.steps,.ex ul{margin:4px 0 8px;padding-left:1.4em}
+.ex ol.steps li,.ex ul li{margin-bottom:4px}
+.ex .res{border-top:1px dotted var(--rule);padding-top:6px;margin-top:8px}
+.ex mjx-container[display="true"]{margin:.5em 0 !important}
+.lab{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:14px 16px;margin:16px 0 20px}
+.lab .lt{font-family:var(--f-mono);font-size:var(--s-1);text-transform:uppercase;letter-spacing:.08em;color:var(--bit);margin-bottom:8px}
+.lab label{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-family:var(--f-mono);font-size:.9rem}
+.lab input[type=range]{flex:1 1 180px;accent-color:var(--accent)}
+.lab .out{margin-top:10px;display:grid;gap:4px;font-family:var(--f-mono);font-size:.88rem;font-variant-numeric:tabular-nums}
+.lab .out b{color:var(--accent);font-weight:600}
+.lab svg{display:block;width:100%;height:auto;margin-top:6px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ctl button{font-family:var(--f-mono);font-size:.85rem;padding:5px 12px;min-height:36px;border:1px solid var(--accent);border-radius:5px;background:var(--surface);color:var(--accent);cursor:pointer}
+.ctl button:hover{background:var(--accent-soft)}
+.ctl button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ctl button:disabled{opacity:.45;cursor:default}
+.checks{margin-top:22px}
+.checks h4{font-family:var(--f-display);font-weight:500;font-size:var(--s0);margin:0 0 8px}
+details{border:1px solid var(--rule);border-radius:6px;background:var(--surface);margin-bottom:8px}
+summary{cursor:pointer;display:block;position:relative;list-style:none;padding:10px 14px 10px calc(14px + 1.6em + 4px);line-height:1.6}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";position:absolute;left:14px;top:10px;font-family:var(--f-mono);color:var(--accent)}
+details[open] summary::before{content:"−"}
+summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+details .ans{padding:0 14px 12px calc(14px + 1.6em + 4px)}
+details .ans p:last-child{margin:0}
+.fig{margin:20px 0 24px}
+.fig > svg{display:block;margin:0 auto;width:100%;max-width:650px;height:auto;overflow:visible}
+svg text{fill:var(--fg);font-family:var(--f-mono);font-size:13px;dominant-baseline:central}
+svg text.c{text-anchor:middle} svg text.e{text-anchor:end} svg text.s{text-anchor:start}
+svg text.lbl{font-family:var(--f-display);font-size:12.5px;fill:var(--muted)}
+svg text.hd{font-family:var(--f-display);font-weight:600;font-size:14px}
+svg text.on{fill:#fff;font-weight:500} svg text.acc{fill:var(--accent)} svg text.br{fill:var(--bit)} svg text.xr{fill:var(--xor)}
+svg text.big{font-family:var(--f-display);font-weight:700;font-size:22px}
+svg .ln{stroke:var(--fg);fill:none;stroke-width:1.4} svg .lnM{stroke:var(--muted);fill:none;stroke-width:1.2}
+svg .lnA{stroke:var(--accent);fill:none;stroke-width:1.8} svg .lnX{stroke:var(--xor);fill:none;stroke-width:1.6} svg .lnB{stroke:var(--bit);fill:none;stroke-width:1.8}
+svg .dash{stroke-dasharray:4 3} svg .faint{opacity:.28}
+svg .bx{fill:var(--surface);stroke:var(--fg);stroke-width:1.4} svg .bxM{fill:var(--code-bg);stroke:var(--rule);stroke-width:1.2}
+svg .bxA{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6} svg .bxX{fill:var(--xor-soft);stroke:var(--xor);stroke-width:1.6}
+svg .lit{fill:var(--accent)} svg .cls{fill:var(--bit)} svg .xn{fill:var(--xor)} svg .off{fill:var(--idle)}
+svg .ring{fill:none;stroke:var(--fg);stroke-width:2.5}
+svg .wbar{fill:var(--accent)} svg .grid{stroke:var(--rule);stroke-width:1}
+.ahp{fill:var(--fg)} .ahpM{fill:var(--muted)} .ahpA{fill:var(--accent)} .ahpX{fill:var(--xor)} .ahpB{fill:var(--bit)}
+.fig figcaption{font-family:var(--f-display);font-size:var(--s-1);color:var(--muted);line-height:1.5;margin-top:10px;max-width:62ch;margin-left:auto;margin-right:auto}
+.fig figcaption b{color:var(--fg);font-weight:600}
+.stack{display:grid;gap:10px;margin-top:4px}
+.srow{display:grid;grid-template-columns:minmax(7em,11em) minmax(0,1fr);gap:12px;align-items:center;font-family:var(--f-display);font-size:.88rem}
+.srow .nm{line-height:1.25}
+.srow .nm small{display:block;color:var(--muted);font-size:.78rem}
+.strk{display:flex;height:30px;border-radius:4px;overflow:hidden;gap:2px;background:var(--bg)}
+.strk span{display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--f-mono);font-size:.82rem;white-space:nowrap;overflow:hidden}
+.strk span.idle{color:var(--fg)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-family:var(--f-display);font-size:.82rem;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+mark.todo{background:#fff1a8;color:#3a3000;padding:1px 4px;border-radius:3px;font-family:var(--f-display);font-size:.88em}
+.pending{border:1px dashed var(--bit);border-radius:6px;padding:10px 14px;margin:12px 0 18px;font-family:var(--f-display);font-size:.92rem;color:var(--muted)}
+.pending b{color:var(--bit);font-weight:600}
+ol.refs{font-size:.9rem;padding-left:2.4em}
+ol.refs li{margin-bottom:5px;scroll-margin-top:16px}
+a{color:var(--accent)}
+a.cite{text-decoration:none;font-size:.92em}
+footer{margin-top:48px;color:var(--muted);font-size:var(--s-1);font-family:var(--f-mono)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ahp"/></marker>
+<marker id="ahM" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ahpM"/></marker>
+<marker id="ahA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ahpA"/></marker>
+<marker id="ahX" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ahpX"/></marker>
+<marker id="ahB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="ahpB"/></marker>
+</defs></svg>
+<div class="shell">
+<nav class="rail" aria-label="Outline">
+  <div class="brand">Outline</div>
+  <ol>
+    <li><a href="#s0"><span class="n">00</span><span>A week in December for cryptography</span></a></li>
+    <li><a href="#s0b"><span class="n">··</span><span>The RLAF pipeline this builds on</span></a></li>
+    <li><a href="#s1"><span class="n">01</span><span>A cipher as a puzzle</span></a>
+      <ol class="sub">
+        <li><a href="#s1-1"><span class="n">1.1</span><span>CNF, SAT and ANF</span></a></li>
+        <li><a href="#s1-2"><span class="n">1.2</span><span>Why every instance is UNSAT</span></a></li>
+        <li><a href="#s1-3"><span class="n">1.3</span><span>The XOR fingerprint</span></a></li>
+      </ol></li>
+    <li><a href="#s2"><span class="n">02</span><span>Where a GNN plugs in</span></a>
+      <ol class="sub">
+        <li><a href="#s2-1"><span class="n">2.1</span><span>How CDCL picks a variable</span></a></li>
+        <li><a href="#s2-2"><span class="n">2.2</span><span>One weight per variable</span></a></li>
+      </ol></li>
+    <li><a href="#s3"><span class="n">03</span><span>Two baselines first</span></a>
+      <ol class="sub">
+        <li><a href="#s3-1"><span class="n">3.1</span><span>Random weights</span></a></li>
+        <li><a href="#s3-2"><span class="n">3.2</span><span>Perfect labels</span></a></li>
+      </ol></li>
+    <li><a href="#s4"><span class="n">04</span><span>The formula as a graph</span></a>
+      <ol class="sub">
+        <li><a href="#s4-1"><span class="n">4.1</span><span>The literal–clause graph</span></a></li>
+        <li><a href="#s4-2"><span class="n">4.2</span><span>Message passing</span></a></li>
+      </ol></li>
+    <li><a href="#s5"><span class="n">05</span><span>What a GNN can tell apart</span></a>
+      <ol class="sub">
+        <li><a href="#s5-1"><span class="n">5.1</span><span>1-WL colour refinement</span></a></li>
+        <li><a href="#s5-2"><span class="n">5.2</span><span>Mean, sum and multiset</span></a></li>
+        <li><a href="#s5-3"><span class="n">5.3</span><span>The check on real instances</span></a></li>
+      </ol></li>
+    <li><a href="#s6"><span class="n">06</span><span>Six contenders</span></a>
+      <ol class="sub">
+        <li><a href="#s6-1"><span class="n">6.1</span><span>GIN</span></a></li>
+        <li><a href="#s6-2"><span class="n">6.2</span><span>GPS</span></a></li>
+        <li><a href="#s6-3"><span class="n">6.3</span><span>XOR-aware graph</span></a></li>
+        <li><a href="#s6-4"><span class="n">6.4</span><span>Random features</span></a></li>
+        <li><a href="#s6-5"><span class="n">6.5</span><span>ANF graph</span></a></li>
+      </ol></li>
+    <li><a href="#s7"><span class="n">07</span><span>Training on UNSAT cores</span></a>
+      <ol class="sub">
+        <li><a href="#s7-1"><span class="n">7.1</span><span>Generating the labels</span></a></li>
+        <li><a href="#s7-2"><span class="n">7.2</span><span>From labels to weights</span></a></li>
+        <li><a href="#s7-3"><span class="n">7.3</span><span>How RL is used</span></a></li>
+      </ol></li>
+    <li><a href="#s8"><span class="n">08</span><span>Results</span></a></li>
+    <li><a href="#s9"><span class="n">09</span><span>What I learned</span></a></li>
+    <li><a href="#refs"><span class="n">··</span><span>References</span></a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="top">
+  <p class="byline">By Lily Xiong as part of the Stanford CS224W course project.</p>
+  <h1>Do More Expressive GNNs Guide SAT Solvers Better on Cryptanalysis Instances?</h1>
+  <div class="eyebrow">Abstract</div>
+  <p class="lede">A graph neural network can make a code-breaking SAT solver several times faster. I compared six GNN designs on instances of HiTag2, a symmetric stream cipher over \(\mathbb{F}_2\) used in the radio chips of many car keys. Before training any of them, a 14-second run of 1-WL colour refinement, a classic test of which nodes a GNN can tell apart (<a href="#s5-3">Part 5.3</a>), predicted that extra expressive power would not be what separates them.</p>
+  <p class="lede">That is what I found: nothing beat the plain mean GNN on the literal–clause (CNF) graph, which cut Glucose's decisions to 0.11× of plain on CRYPTO(20) and stayed the best guide on every harder set. The six designs vary two separate things. Three change the <b>GNN architecture</b> on the literal–clause (CNF) graph — sum aggregation (GIN), global attention (GPS), random node features — and two change the <b>source graph</b> fed to the network, building a different graph from the same instance: the XOR-aware graph and the ANF algebraic graph. Neither axis helped. Every model is measured between two fixed points: random weights already cut the solver's decisions to 0.23× of plain Glucose, and perfect core labels reach 0.16× (<a href="#s3">Part 3</a>).</p>
+  <div class="meta">Code: <a href="https://github.com/ThatLilyX/gnn-sat-crypto">GitHub</a> · Data: <a href="https://huggingface.co/datasets/lilyxiong624/gnn-sat-crypto-hitag2">Hugging Face</a> · Builds on RLAF: J. Tönshoff and M. Grohe, <a href="https://arxiv.org/abs/2505.16053"><i>Learning from Algorithm Feedback: One-Shot SAT Solver Guidance with GNNs</i></a> (ICLR 2026) <a class="cite" href="#r5">[5]</a></div>
+  <div id="s0" class="opening">
+  <div class="eyebrow">Part 0</div>
+  <h2>A week in December for cryptography</h2>
+  <p>In the first week of December 2026, the US government and then Anthropic and OpenAI announced that AI models had found weaknesses in some of the cryptography that protects the internet, and Bitcoin, which rests on elliptic-curve signatures, fell to about half its price of a month earlier <a class="cite" href="#r24">[24</a>, <a class="cite" href="#r25">25</a>, <a class="cite" href="#r27">27]</a>. The findings themselves stay undisclosed, while a separate AI-discovered attack that was published, on lattices, is far from practical <a class="cite" href="#r26">[26]</a>.</p>
+  <div class="tbl"><table>
+    <tr><th>Date (2026)</th><th>Event</th><th>Source</th></tr>
+    <tr><td style="white-space:nowrap">Nov 30</td><td>Anthropic publishes an AI-discovered quantum algorithm against the structured lattices behind the new post-quantum standards. Its authors call it "galactic": asymptotically faster, far from practical at standard sizes.</td><td><a class="cite" href="#r26">[26]</a></td></tr>
+    <tr><td style="white-space:nowrap">Dec 2</td><td>Three US agencies say American AI companies "disclosed discoveries that impact the security of some cryptography currently in use". No system is named.</td><td><a class="cite" href="#r25">[25]</a></td></tr>
+    <tr><td style="white-space:nowrap">Dec 3–5</td><td>Bitcoin falls below $41,000, about half its price a month earlier, as fear and leveraged selling feed each other.</td><td><a class="cite" href="#r27">[27]</a></td></tr>
+    <tr><td style="white-space:nowrap">Dec 5</td><td>Anthropic and OpenAI confirm that researchers at each company, testing unreleased models, separately found "weaknesses in some of the cryptography that protects the internet", which "are in the underlying mathematics and have always existed". Methods are withheld.</td><td><a class="cite" href="#r24">[24]</a></td></tr>
+  </table></div>
+  <p>All of these stories are about abstract algebra. Each attack finds and exploits a structure hidden inside a cryptographic problem (Figure 1).</p>
+  <figure class="fig">
+    <svg viewBox="0 0 660 250" role="img" aria-label="Three algebraic objects: a cycle in a group, a negacyclic shift in a ring, and a shift-register step over F2">
+      <rect x="2" y="2" width="208" height="246" rx="8" fill="none" stroke="var(--rule)"/>
+      <rect x="226" y="2" width="208" height="246" rx="8" fill="none" stroke="var(--rule)"/>
+      <rect x="450" y="2" width="208" height="246" rx="8" fill="none" stroke="var(--rule)"/>
+      <text class="c hd" x="106" y="22">group</text>
+      <text class="c lbl" x="106" y="42">powers of 7 mod 15</text>
+      <path class="lnB" d="M120,72 A52,52 0 0 1 152,108" marker-end="url(#ahB)"/>
+      <path class="lnB" d="M156,140 A52,52 0 0 1 124,174" marker-end="url(#ahB)"/>
+      <path class="lnB" d="M90,176 A52,52 0 0 1 58,142" marker-end="url(#ahB)"/>
+      <path class="lnB" d="M56,108 A52,52 0 0 1 88,74" marker-end="url(#ahB)"/>
+      <circle class="cls" cx="106" cy="70" r="15"/><text class="c on" x="106" y="70">1</text>
+      <circle class="cls" cx="158" cy="124" r="15"/><text class="c on" x="158" y="124">7</text>
+      <circle class="cls" cx="106" cy="178" r="15"/><text class="c on" x="106" y="178">4</text>
+      <circle class="cls" cx="54" cy="124" r="15"/><text class="c on" x="54" y="124">13</text>
+      <text class="c" x="106" y="214">period r = 4</text>
+      <text class="c lbl" x="106" y="232">Shor finds it → RSA, ECC</text>
+      <text class="c hd" x="330" y="22">ring</text>
+      <text class="c lbl" x="330" y="42">multiply by x, x⁴ = −1</text>
+      <rect class="bxA" x="256" y="70" width="36" height="32" rx="4"/><text class="c" x="274" y="86">a₀</text>
+      <rect class="bxA" x="294" y="70" width="36" height="32" rx="4"/><text class="c" x="312" y="86">a₁</text>
+      <rect class="bxA" x="332" y="70" width="36" height="32" rx="4"/><text class="c" x="350" y="86">a₂</text>
+      <rect class="bxA" x="370" y="70" width="36" height="32" rx="4"/><text class="c" x="388" y="86">a₃</text>
+      <rect class="bxA" x="256" y="152" width="36" height="32" rx="4"/><text class="c" x="274" y="168">−a₃</text>
+      <rect class="bxA" x="294" y="152" width="36" height="32" rx="4"/><text class="c" x="312" y="168">a₀</text>
+      <rect class="bxA" x="332" y="152" width="36" height="32" rx="4"/><text class="c" x="350" y="168">a₁</text>
+      <rect class="bxA" x="370" y="152" width="36" height="32" rx="4"/><text class="c" x="388" y="168">a₂</text>
+      <path class="lnA" d="M274,104 L308,148" marker-end="url(#ahA)"/>
+      <path class="lnA" d="M312,104 L346,148" marker-end="url(#ahA)"/>
+      <path class="lnA" d="M350,104 L384,148" marker-end="url(#ahA)"/>
+      <path class="lnA" d="M392,104 C420,126 300,128 278,148" marker-end="url(#ahA)"/>
+      <text class="c" x="330" y="214">1 element → n vectors</text>
+      <text class="c lbl" x="330" y="232">lattice structure → ML-KEM</text>
+      <text class="c hd" x="554" y="22">field 𝔽₂</text>
+      <text class="c lbl" x="554" y="42">register step, s₄ = s₀ ⊕ s₁</text>
+      <rect class="bxX" x="478" y="110" width="36" height="32" rx="4"/><text class="c" x="496" y="126">s₀</text>
+      <rect class="bxX" x="516" y="110" width="36" height="32" rx="4"/><text class="c" x="534" y="126">s₁</text>
+      <rect class="bxX" x="554" y="110" width="36" height="32" rx="4"/><text class="c" x="572" y="126">s₂</text>
+      <rect class="bxX" x="592" y="110" width="36" height="32" rx="4"/><text class="c" x="610" y="126">s₃</text>
+      <circle cx="554" cy="74" r="13" fill="var(--surface)" stroke="var(--xor)" stroke-width="1.8"/><text class="c xr" x="554" y="74">⊕</text>
+      <path class="lnX" d="M496,108 L543,82" marker-end="url(#ahX)"/>
+      <path class="lnX" d="M534,108 L547,87" marker-end="url(#ahX)"/>
+      <path class="lnX" d="M567,74 L640,74 L640,126 L632,126" marker-end="url(#ahX)"/>
+      <path class="lnX" d="M478,160 L460,160" marker-end="url(#ahX)"/>
+      <text class="s lbl" x="482" y="172">out → filter → keystream</text>
+      <text class="c" x="554" y="214">XOR = linear equation</text>
+      <text class="c lbl" x="554" y="232">this post → HiTag2</text>
+    </svg>
+    <figcaption><b>Figure 1.</b> Three algebraic objects behind December's cryptography news. <b>Left:</b> the powers of 7 modulo 15 cycle with period 4. Finding such periods is what Shor's quantum algorithm does, and it breaks RSA and elliptic-curve cryptography. <b>Middle:</b> in the ring \(\mathbb{Z}[x]/(x^4+1)\), multiplying by \(x\) shifts the coefficients with a sign flip, so one ring element yields four lattice vectors. This compactness makes the NIST post-quantum standards efficient, and it is the structure Anthropic's lattice algorithm exploits <a class="cite" href="#r26">[26]</a>. <b>Right:</b> a linear feedback shift register over \(\mathbb{F}_2\), the core of the HiTag2 cipher in this post; every feedback step is an XOR equation. Image by author.</figcaption>
+  </figure>
+  <div class="terms"><div class="tt">Terms used here</div><dl>
+    <dt>Public-key vs. symmetric cipher</dt><dd>Public-key schemes (RSA, elliptic curves, lattices) let strangers agree on secrets and sign messages; their security rests on a hard algebraic problem. Symmetric ciphers share one secret key and are built from bit operations. <span class="eg">e.g. Bitcoin signatures are public-key; HiTag2 and AES are symmetric.</span></dd>
+    <dt>Elliptic-curve signature</dt><dd>The private key is a number \(k\), the public key is the curve point \(Q = kP\); recovering \(k\) from \(Q\) is the elliptic-curve discrete logarithm problem. <span class="eg">e.g. Bitcoin uses the curve secp256k1, \(y^2 = x^3 + 7\).</span></dd>
+    <dt>\(\mathbb{F}_2\)</dt><dd>The field with two elements \(\{0,1\}\), where addition is XOR. <span class="eg">e.g. \(1 + 1 = 0\), so \(x_1 \oplus x_2 = 1\) is a linear equation over \(\mathbb{F}_2\).</span></dd>
+  </dl></div>
+  <p>This post lives in the right-hand panel. HiTag2 is a symmetric cipher over \(\mathbb{F}_2\), not a public-key scheme, and it was broken years ago <a class="cite" href="#r1">[1]</a>, so none of December's findings touch it. That makes it a safe, open place to study a question those findings make pressing: <b>how should a learning system read the algebraic structure of a cryptographic problem?</b> The labs' models found new mathematics. Here the AI does something humbler and fully reproducible. A graph neural network reads one instance of a code-breaking puzzle and tells a SAT solver where to look first. One of the six networks I compare is handed the cipher's XOR equations directly.</p>
+  </div>
+</header>
+
+<!-- ============ Background: RLAF ============ -->
+<section class="lesson" id="s0b">
+  <div class="eyebrow">Background</div>
+  <h2>The RLAF pipeline this post builds on</h2>
+  <div class="pipeline" aria-label="The whole chain in one line">
+    <span class="st">HiTag2 cipher</span><span class="ar">→</span><span class="st">CNF formula</span><span class="ar">→</span><span class="st">graph</span><span class="ar">→</span><span class="st">GNN</span><span class="ar">→</span><span class="st">weights w(x)</span><span class="ar">→</span><span class="st">Glucose</span><span class="ar">→</span><span class="st"># decisions</span>
+  </div>
+  <figure class="fig">
+    <svg viewBox="0 0 650 200" role="img" aria-label="Pipeline: a formula becomes a graph, a GNN reads it once and outputs a weight per variable, and the SAT solver uses the weights">
+      <text x="55" y="16" class="c hd">formula</text>
+      <rect x="0" y="40" width="110" height="118" rx="6" class="bxM"/>
+      <text x="14" y="62" class="s">p cnf 3 3</text><text x="14" y="86" class="s">1 -2 0</text><text x="14" y="110" class="s">2 3 0</text><text x="14" y="134" class="s">-1 -3 0</text>
+      <path d="M114,99H134" class="ln" marker-end="url(#ah)"/>
+      <text x="218" y="16" class="c hd">graph</text>
+      <path d="M150,72L175,128M231,72L175,128M204,72L225,128M258,72L225,128M177,72L268,128M285,72L268,128" class="lnM"/>
+      <path d="M150,60Q163,44 177,60M204,60Q217,44 231,60M258,60Q271,44 285,60" class="lnM dash"/>
+      <circle cx="150" cy="72" r="10" class="lit"/><circle cx="177" cy="72" r="10" class="lit"/><circle cx="204" cy="72" r="10" class="lit"/><circle cx="231" cy="72" r="10" class="lit"/><circle cx="258" cy="72" r="10" class="lit"/><circle cx="285" cy="72" r="10" class="lit"/>
+      <rect x="166" y="119" width="18" height="18" class="cls"/><rect x="216" y="119" width="18" height="18" class="cls"/><rect x="259" y="119" width="18" height="18" class="cls"/>
+      <text x="218" y="166" class="c lbl">6 literals, 3 clauses</text>
+      <path d="M298,99H318" class="ln" marker-end="url(#ah)"/>
+      <text x="357" y="16" class="c hd">GNN</text>
+      <rect x="322" y="54" width="70" height="90" rx="10" class="bxA"/>
+      <text x="357" y="92" class="c acc">reads</text><text x="357" y="110" class="c acc">once</text>
+      <path d="M396,99H416" class="ln" marker-end="url(#ah)"/>
+      <text x="477" y="16" class="c hd">weights</text>
+      <text x="432" y="62" class="e">x1</text><rect x="438" y="53" width="84" height="18" rx="2" class="wbar"/>
+      <text x="432" y="99" class="e">x2</text><rect x="438" y="90" width="50" height="18" rx="2" class="wbar" opacity=".75"/>
+      <text x="432" y="136" class="e">x3</text><rect x="438" y="127" width="68" height="18" rx="2" class="wbar" opacity=".88"/>
+      <text x="477" y="166" class="c lbl">high = branch first</text>
+      <path d="M534,99H554" class="ln" marker-end="url(#ah)"/>
+      <text x="604" y="16" class="c hd">solver</text>
+      <rect x="558" y="54" width="92" height="90" rx="10" class="bx"/>
+      <text x="604" y="92" class="c">Glucose</text><text x="604" y="110" class="c lbl">unchanged</text>
+      <text x="604" y="166" class="c lbl">shorter proof</text>
+    </svg>
+    <figcaption><b>Figure 2.</b> The whole method on a three-clause formula. The formula becomes a graph, a GNN reads the graph once and gives every variable a weight (values illustrative), and an unmodified SAT solver uses the weights to decide what to try first. Image by author.</figcaption>
+  </figure>
+  <p>Tönshoff and Grohe <a class="cite" href="#r5">[5]</a> recently showed, in <a href="https://arxiv.org/abs/2505.16053"><i>Learning from Algorithm Feedback: One-Shot SAT Solver Guidance with GNNs</i></a> (ICLR 2026), that this pipeline makes a SAT solver up to 7.7× faster on the HiTag2 car-key cipher. They used one GNN design: a NeuroSAT-style message-passing network on the literal–clause graph, with 10 layers of 256 channels, <b>mean</b> aggregation, node degrees as the only input features, residual two-layer MLP updates with LayerNorm, and a channel that passes each literal the embedding of its negation (Part 4). Graph ML offers many stronger designs: sum aggregation, graph transformers, random features, richer graphs. This post asks <b>whether a more powerful GNN makes a better guide</b>, and answers part of it before any training, with a 1968 graph algorithm.</p>
+</section>
+
+<!-- ============ 1 ============ -->
+<section class="lesson" id="s1">
+  <div class="eyebrow">Part 1</div>
+  <h2>A cipher as a logic puzzle</h2>
+  <p class="goal">Goal: know what one training instance is, and why all of them have no solution.</p>
+
+  <h3 id="s1-1">1.1 CNF, SAT, and ANF</h3>
+  <p>Many car keys hold a radio chip that proves to the car it is the right key. A widely used family of these chips runs a cipher called HiTag2, which was broken in a few minutes of computation <a class="cite" href="#r1">[1]</a>. One standard way to audit such a cipher is to write "find the secret key" as a huge logic puzzle and give it to a <dfn>SAT solver</dfn> <a class="cite" href="#r2">[2</a>, <a class="cite" href="#r3">3]</a>. The puzzle format is CNF.</p>
+  <div class="eq">\[
+  \varphi \;=\; \bigwedge_{j=1}^{m} \; \bigvee_{\ell \in C_j} \ell
+  \qquad\text{e.g.}\qquad
+  \varphi = \underbrace{(x_1 \lor \neg x_2)}_{C_1} \land \underbrace{(x_2 \lor x_3)}_{C_2} \land \underbrace{(\neg x_1 \lor \neg x_3)}_{C_3}
+  \]</div>
+  <div class="terms"><div class="tt">Terms used here</div><dl>
+    <dt>Literal</dt><dd>A variable \(x\) or its negation \(\neg x\). <span class="eg">e.g. \(\varphi\) has 3 variables and 6 literals.</span></dd>
+    <dt>Clause</dt><dd>An OR of literals; true when at least one of them is true. <span class="eg">e.g. \(C_1 = (x_1 \lor \neg x_2)\) fails only for \(x_1 = 0, x_2 = 1\).</span></dd>
+    <dt>CNF</dt><dd>Conjunctive normal form: an AND of clauses. <span class="eg">e.g. \(\varphi\) above.</span></dd>
+    <dt>SAT / UNSAT</dt><dd>Satisfiable if some assignment makes every clause true; unsatisfiable if none does. <span class="eg">e.g. \(\varphi\) is SAT with \((x_1,x_2,x_3) = (1,1,0)\); \((x) \land (\neg x)\) is UNSAT.</span></dd>
+    <dt>ANF</dt><dd>Algebraic normal form: a Boolean function as a XOR of ANDs of variables — a polynomial over \(\mathbb{F}_2\). A cipher is naturally written this way, before it is turned into CNF. <span class="eg">e.g. \(f = 1 \oplus x_1 \oplus x_2 x_3\).</span></dd>
+  </dl></div>
+  <p>CNF is the solver's language, but it is not the cipher's. HiTag2 is built from operations over \(\mathbb{F}_2\) — XORs, which are linear, and one small non-linear filter — so its natural description is <dfn>ANF</dfn>: a XOR of AND-monomials. Grain of Salt (below) <em>compiles</em> that algebra down to clauses, which scatters each equation across many clause nodes (Part 1.3). A recurring question in this post is whether handing a GNN some of that lost algebra back — the XOR equations (Part 6.3) or the cipher's equation graph (Part 6.5) — helps it guide the solver.</p>
+  <p>I generate HiTag2 formulas with Grain of Salt <a class="cite" href="#r4">[4]</a>, an open-source tool that translates stream ciphers into CNF, with the same settings as RLAF. Each instance, <dfn>CRYPTO(n)</dfn>, encodes 56 observed keystream bits and fixes \(n\) of the secret bits <mark class="todo">CHECK: confirm the n fixed bits are key bits</mark>. Fewer fixed bits mean a harder puzzle.</p>
+  <div class="tbl"><table>
+    <tr><th>Split</th><th>Family</th><th class="num">Instances</th><th class="num">Variables</th><th class="num">Clauses</th></tr>
+    <tr><td>Train</td><td>CRYPTO(22)</td><td class="num">4,000</td><td class="num">≈ 530</td><td class="num">≈ 8,400</td></tr>
+    <tr><td>Validation</td><td>CRYPTO(22)</td><td class="num">200</td><td class="num">≈ 530</td><td class="num">≈ 8,400</td></tr>
+    <tr><td>Test (harder)</td><td>CRYPTO(20)</td><td class="num">100</td><td class="num">≈ 534</td><td class="num">≈ 8,760</td></tr>
+  </table></div>
+
+  <h3 id="s1-2">1.2 Why every instance is UNSAT</h3>
+  <p>A <dfn>guess-and-determine</dfn> attack guesses some secret bits and asks the solver to work out the rest. Almost every guess is wrong, and a wrong guess yields a formula with no solution. The solver can only move on once it has <em>proved</em> that, by driving every branch of its search into a contradiction. The CRYPTO(n) instances are exactly these wrong-guess branches, so all of them are UNSAT, and a faster attack means shorter proofs.</p>
+  <div class="ex">
+    <p><b>Setup.</b> A toy cipher with a 3-bit key \(k\), and one observed output that forces \(k_1 \oplus k_2 = 1\) and \(k_3 = k_1\). The true key is \(101\).</p>
+    <ol class="steps">
+      <li>Guess \(k_1 = 0\). Then \(k_2 = 1\) and \(k_3 = 0\): a consistent branch; check it against more output.</li>
+      <li>Guess \(k_1 = 1\) but also \(k_3 = 0\). Then \(k_3 = k_1\) gives \(0 = 1\): <b>UNSAT</b>, proved in one step.</li>
+    </ol>
+    <p class="res">With 48 secret bits and \(n\) guessed, \(2^n - 1\) of the \(2^n\) guesses are wrong. Nearly all the attacker's solver time goes to proving UNSAT.</p>
+  </div>
+
+  <h3 id="s1-3">1.3 The XOR fingerprint</h3>
+  <p>Ciphers are full of XOR equations such as \(x_1 \oplus x_2 \oplus x_3 = 1\). CNF has no XOR, so a \(k\)-variable XOR becomes one clause per forbidden assignment:</p>
+  <div class="eq">\[
+  x_1 \oplus \cdots \oplus x_k = b \quad\longmapsto\quad 2^{k-1} \text{ clauses of width } k .
+  \]</div>
+  <div class="ex">
+    <p>\(x_1 \oplus x_2 \oplus x_3 = 1\) forbids the four even-parity assignments \(000, 011, 101, 110\), one clause each:</p>
+    \[ (x_1 \lor x_2 \lor x_3) \land (x_1 \lor \neg x_2 \lor \neg x_3) \land (\neg x_1 \lor x_2 \lor \neg x_3) \land (\neg x_1 \lor \neg x_2 \lor x_3) \]
+    <p class="res">One equation, four clause nodes, twelve edges in the graph of Part 4.</p>
+  </div>
+  <p>My detector finds 160–180 XORs per CRYPTO(20) instance, most of them over 7 variables, which is 64 clauses each.</p>
+  <figure class="fig">
+    <div class="stack" role="img" aria-label="Share of clauses: 68% from 7-variable XORs, 8% from smaller XORs, 23% other">
+      <div class="srow"><span class="nm">Clauses of a CRYPTO(20) instance<small>mean of 100, 8,760 clauses</small></span>
+        <div class="strk"><span style="width:68.2%;background:var(--xor)">68% · 7-var XORs</span><span style="width:8.5%;background:color-mix(in srgb,var(--xor) 50%,var(--surface))">8%</span><span class="idle" style="width:23.3%;background:var(--idle)">23% other</span></div></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--xor)"></i>7-variable XORs (93 × 64 clauses)</span><span><i style="background:color-mix(in srgb,var(--xor) 50%,var(--surface))"></i>XORs over 2–6 variables</span><span><i style="background:var(--idle)"></i>all other clauses</span></div>
+    <figcaption><b>Figure 3.</b> Three out of four clauses in a HiTag2 instance are pieces of XOR equations (77% in total). Source: my XOR detector on the 100 test instances. Image by author.</figcaption>
+  </figure>
+  <div class="lab" id="lab-xor">
+    <div class="lt">Try it · XOR width</div>
+    <label for="x-k">k = <b id="x-kv">7</b><input type="range" id="x-k" min="2" max="12" value="7"></label>
+    <div class="out" id="x-out"></div>
+  </div>
+  <div class="key"><p>A cipher's XOR equations are smeared across dozens of clause nodes each. Model 4 in Part 6 gives each XOR its own node.</p></div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section class="lesson" id="s2">
+  <div class="eyebrow">Part 2</div>
+  <h2>Where a GNN plugs into the solver</h2>
+  <p class="goal">Goal: see that the GNN's whole job is to output one number per variable.</p>
+
+  <h3 id="s2-1">2.1 How CDCL picks a variable</h3>
+  <p>Glucose <a class="cite" href="#r6">[6]</a>, the solver I use, is a <dfn>CDCL</dfn> (conflict-driven clause learning) solver. It loops: pick a variable and set it (a <dfn>decision</dfn>), propagate everything that choice forces, and on a contradiction, learn a new clause and backtrack. Which variable comes next is set by an activity score, <dfn>VSIDS</dfn> <a class="cite" href="#r7">[7]</a>: variables in recent conflicts get bumped up, and old bumps fade.</p>
+  <div class="terms"><div class="tt">Terms used here</div><dl>
+    <dt>Unit propagation</dt><dd>If all literals of a clause but one are false, the last one must be true. <span class="eg">e.g. after \(x_1 = 0\), \(C_1 = (x_1 \lor \neg x_2)\) forces \(x_2 = 0\).</span></dd>
+    <dt>Conflict</dt><dd>Propagation makes some clause false. The solver learns a clause that rules out the cause. <span class="eg">e.g. \(x_2 = 0\) then falsifies \(C_2 = (x_2 \lor x_3)\) if \(x_3 = 0\).</span></dd>
+    <dt>Decisions</dt><dd>The number of branching choices made before the solver finishes. I report it instead of seconds because it does not depend on the machine.</dd>
+  </dl></div>
+  <p>On an UNSAT formula the decision order sets how long the proof gets. A good order hits contradictions early; a bad one wanders.</p>
+
+  <h3 id="s2-2">2.2 One weight per variable</h3>
+  <p>RLAF's interface is small. The GNN outputs a weight \(w(x) > 0\) per variable, and a patched Glucose uses it twice:</p>
+  <div class="eq">\[
+  a_x \leftarrow w(x) \;\;\text{at the start}, \qquad
+  a_x \leftarrow a_x + w(x)\cdot \mathit{inc} \;\;\text{on every bump},
+  \]</div>
+  <p>where \(a_x\) is the VSIDS activity of \(x\) and \(\mathit{inc}\) the current bump size. The weights travel as one comment line in the solver's input file:</p>
+<pre><code>p cnf 529 8421
+c weight 1.0213 1.0187 0.9871 …     <span class="cm">← one w(x) per variable</span>
+1 -2 0
+…</code></pre>
+  <p>Compared with the other ways to put a GNN into SAT solving:</p>
+  <div class="tbl"><table>
+    <tr><th>Approach</th><th>GNN calls</th><th>Solver stays exact?</th><th>Example</th></tr>
+    <tr><td>GNN predicts SAT/UNSAT or an assignment</td><td>1</td><td>no solver</td><td>NeuroSAT <a class="cite" href="#r8">[8]</a></td></tr>
+    <tr><td>GNN replaces the branching heuristic</td><td>at every decision</td><td>yes, but slow</td><td>—</td></tr>
+    <tr class="hi"><td><b>GNN sets initial weights</b></td><td><b>1</b></td><td><b>yes</b></td><td>RLAF <a class="cite" href="#r5">[5]</a>, this post</td></tr>
+  </table></div>
+  <div class="key"><p>The solver stays complete and correct; bad weights can only slow it down. <b>Every model in this post is a different way to compute the numbers on the <code>c weight</code> line.</b></p></div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section class="lesson" id="s3">
+  <div class="eyebrow">Part 3</div>
+  <h2>Two baselines before training anything</h2>
+  <p class="goal">Goal: find the floor a learned guide must beat, and the ceiling it can reach.</p>
+
+  <h3 id="s3-1">3.1 Random weights already help a lot</h3>
+  <p>I ran Glucose on RLAF's 100 CRYPTO(20) test instances. Plain Glucose needed 45,692 decisions on average, close to the 51,294 reported in the RLAF paper <a class="cite" href="#r5">[5]</a>. Feeding it <em>random</em> weights cut the median to 0.23× of that. So the bar for a learned guide is random weights, not the default order.</p>
+
+  <h3 id="s3-2">3.2 Perfect labels set a ceiling</h3>
+  <p>The GNNs in this post learn to predict which variables are in the instance's <dfn>UNSAT core</dfn> (Part 7). Before training, I gave Glucose the <em>true</em> core labels as weights. The median dropped to 0.16×, and the true labels beat random weights on 95 of 100 instances. Pushing core variables <em>last</em> instead raised it to 0.56×, so the signal is real.</p>
+  <figure class="fig">
+    <svg id="fig-base" viewBox="0 0 650 300" role="img" aria-label="Per-instance decision ratios for five configurations"></svg>
+    <figcaption><b>Figure 4.</b> Each dot is one CRYPTO(20) test instance (mean over 3 solver seeds), relative to plain Glucose on a log scale; the bar and number give the median. Perfect core labels beat random weights only when ties are broken at random. Source: <code>logs/oracle_core_test20.csv</code>. Image by author. <mark class="todo">REVIEW: oracle numbers approved?</mark></figcaption>
+  </figure>
+  <p>One detail mattered more than I expected: <b>ties</b>. The true labels are 0 or 1, so hundreds of variables share each weight, and the solver breaks ties by variable index.</p>
+  <div class="ex">
+    <p><b>Setup.</b> Six variables; the core is \(\{x_2, x_5, x_6\}\), so \(w = 2\) on those and \(w = 1\) elsewhere.</p>
+    <ol class="steps">
+      <li><b>Index tie-break:</b> order \(x_2, x_5, x_6, x_1, x_3, x_4\). Inside each group the order is the encoder's numbering, which in a cipher follows time steps.</li>
+      <li><b>Random tie-break:</b> e.g. \(x_6, x_2, x_5, x_3, x_1, x_4\): same groups, fresh order inside each, different on every seed.</li>
+    </ol>
+    <p class="res">With index ties the perfect labels reach only 0.30×, <b>worse than random weights</b> (0.23×). Random tie-breaking brings them to 0.16×.</p>
+  </div>
+  <div class="key"><p>A guide's job is to <b>rank</b> variables. Anything that leaks the original numbering into the ranking hurts, so every model below is scored with random tie-breaking, between the random-weights floor (0.23×) and the perfect-label ceiling (0.16×).</p></div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section class="lesson" id="s4">
+  <div class="eyebrow">Part 4</div>
+  <h2>Turning a formula into a graph</h2>
+  <p class="goal">Goal: build the graph every model reads, and the basic layer that reads it.</p>
+
+  <h3 id="s4-1">4.1 The literal–clause graph</h3>
+  <p>RLAF uses the <dfn>literal–clause graph</dfn> (LCG) from NeuroSAT <a class="cite" href="#r8">[8]</a>: one node per literal, one node per clause, an edge whenever a literal occurs in a clause, and a pairing between \(x\) and \(\neg x\).</p>
+  <figure class="fig">
+    <svg viewBox="0 0 650 230" role="img" aria-label="Literal-clause graph of phi">
+      <path d="M100,60L150,170M340,60L150,170M270,60L305,170M440,60L305,170M170,60L460,170M510,60L460,170" class="lnM"/>
+      <path d="M100,40Q135,4 170,40M270,40Q305,4 340,40M440,40Q475,4 510,40" class="lnM dash"/>
+      <circle cx="100" cy="60" r="19" class="lit"/><text x="100" y="60" class="c on">x1</text>
+      <circle cx="170" cy="60" r="19" class="lit"/><text x="170" y="60" class="c on">¬x1</text>
+      <circle cx="270" cy="60" r="19" class="lit"/><text x="270" y="60" class="c on">x2</text>
+      <circle cx="340" cy="60" r="19" class="lit"/><text x="340" y="60" class="c on">¬x2</text>
+      <circle cx="440" cy="60" r="19" class="lit"/><text x="440" y="60" class="c on">x3</text>
+      <circle cx="510" cy="60" r="19" class="lit"/><text x="510" y="60" class="c on">¬x3</text>
+      <rect x="132" y="152" width="36" height="36" class="cls"/><text x="150" y="170" class="c on">C1</text>
+      <rect x="287" y="152" width="36" height="36" class="cls"/><text x="305" y="170" class="c on">C2</text>
+      <rect x="442" y="152" width="36" height="36" class="cls"/><text x="460" y="170" class="c on">C3</text>
+      <text x="600" y="60" class="s lbl">literals</text><text x="600" y="170" class="s lbl">clauses</text>
+      <text x="305" y="214" class="c lbl">dashed arcs pair each literal with its negation</text>
+    </svg>
+    <figcaption><b>Figure 5.</b> The literal–clause graph of \(\varphi\). A real CRYPTO(20) instance has about 1,070 literal nodes and 8,760 clause nodes. Image by author.</figcaption>
+  </figure>
+  <div class="tbl"><table>
+    <tr><th>Graph for a CNF</th><th>Nodes</th><th>Keeps the sign of a literal?</th><th>Used by</th></tr>
+    <tr><td>Variable–clause graph</td><td>variables + clauses</td><td>only as an edge label</td><td>many SAT GNNs</td></tr>
+    <tr class="hi"><td><b>Literal–clause graph</b></td><td>literals + clauses</td><td>yes, as separate nodes</td><td>NeuroSAT, RLAF, models 1–3, 5</td></tr>
+    <tr><td>XOR-aware LCG</td><td>literals + clauses + XORs</td><td>yes</td><td>model 4 (Part 6)</td></tr>
+  </table></div>
+  <p>It is a <dfn>heterogeneous graph</dfn>: two node types with different roles. In PyTorch Geometric (PyG) <a class="cite" href="#r21">[21]</a> that is a <code>HeteroData</code> object:</p>
+<pre><code>def cnf_to_graph(clauses: list[list[int]], num_var: int) -> HeteroData:
+    lits = np.concatenate([np.asarray(c) for c in clauses])
+    cls = np.repeat(np.arange(len(clauses)), [len(c) for c in clauses])
+    lit_idx = 2 * (np.abs(lits) - 1) + (lits > 0)          <span class="cm"># ¬x -> 2(x-1), x -> 2(x-1)+1</span>
+    edge_index = coalesce(torch.tensor(np.stack([cls, lit_idx])))
+
+    data = HeteroData()
+    data["cls"].num_nodes, data["lit"].num_nodes = len(clauses), 2 * num_var
+    data["cls", "lit"].edge_index = edge_index              <span class="cm"># one edge per (clause, literal)</span>
+    data["cls"].x = torch.log1p(degree(edge_index[0], len(clauses))).unsqueeze(1)
+    data["lit"].x = torch.log1p(degree(edge_index[1], 2 * num_var)).unsqueeze(1)
+    return data</code></pre>
+  <p class="after">Two choices matter later. \(x\) and \(\neg x\) get neighbouring indices, so the negation pairing needs no edges: swapping each pair of rows maps every literal to its negation. And the only node feature is \(\log(1 + \deg)\): no variable IDs, no randomness. <b>The GNN sees nothing but the shape of the graph.</b></p>
+
+  <h3 id="s4-2">4.2 Message passing</h3>
+  <p>A <dfn>message-passing</dfn> GNN layer <a class="cite" href="#r9">[9]</a> updates every node from its neighbours: each neighbour sends its vector, an order-independent function (mean, sum) combines them, and an MLP turns the node's old vector plus that summary into its new one. On the LCG, RLAF's layer does this in two half-steps:</p>
+  <figure class="fig">
+    <svg viewBox="0 0 650 190" role="img" aria-label="Two half-steps of one message-passing layer">
+      <text x="160" y="14" class="c hd">half-step 1: clauses read literals</text>
+      <circle cx="105" cy="60" r="18" class="lit"/><text x="105" y="60" class="c on">x2</text>
+      <circle cx="215" cy="60" r="18" class="lit"/><text x="215" y="60" class="c on">x3</text>
+      <path d="M113,77L150,128M207,77L170,128" class="lnA" marker-end="url(#ahA)"/>
+      <rect x="142" y="132" width="36" height="36" class="cls"/><text x="160" y="150" class="c on">C2</text>
+      <text x="250" y="150" class="s lbl">mean</text>
+      <text x="490" y="14" class="c hd">half-step 2: literals read clauses</text>
+      <rect x="397" y="42" width="36" height="36" class="cls"/><text x="415" y="60" class="c on">C2</text>
+      <circle cx="575" cy="150" r="18" class="lit"/><text x="575" y="150" class="c on">¬x3</text>
+      <path d="M423,80L474,128" class="lnB" marker-end="url(#ahB)"/>
+      <path d="M555,150H508" class="lnM dash" marker-end="url(#ahM)"/>
+      <circle cx="490" cy="150" r="18" class="lit"/><text x="490" y="150" class="c on">x3</text>
+      <text x="530" y="60" class="c lbl">mean of its clauses</text><text x="533" y="176" class="c lbl">+ its negation</text>
+    </svg>
+    <figcaption><b>Figure 6.</b> One layer on \(\varphi\). First every clause averages its literals; then every literal averages its clauses and also reads its negation. Ten stacked layers let information travel ten hops. Image by author.</figcaption>
+  </figure>
+  <div class="eq">\[
+  \begin{aligned}
+  h_c &\leftarrow \mathrm{LN}\Big(h_c + \mathrm{MLP}_c\big[\,h_c \,\big\|\, \operatorname*{mean}_{\ell \in c} h_\ell \,\big]\Big)\\
+  h_\ell &\leftarrow \mathrm{LN}\Big(h_\ell + \mathrm{MLP}_\ell\big[\,h_\ell \,\big\|\, h_{\neg \ell} \,\big\|\, \operatorname*{mean}_{c \ni \ell} h_c \,\big]\Big)
+  \end{aligned}
+  \]</div>
+  <p>where \(h_c, h_\ell\) are clause and literal vectors, \(\|\) is concatenation and LN is LayerNorm. In PyG, a half-step is one <code>scatter</code> call:</p>
+  <figure class="fig">
+    <svg viewBox="0 0 650 210" role="img" aria-label="The mean layer as an operation stack: a clause update then a literal update, each concatenate, MLP, residual add and LayerNorm">
+      <text x="10" y="18" class="s lbl">half-step 1 · clause update</text>
+      <rect x="8" y="30" width="190" height="48" rx="6" class="bxM"/>
+      <text x="103" y="49" class="c">hc ‖ mean(lits)</text><text x="103" y="66" class="c lbl">self + mean of its literals</text>
+      <path d="M198,54H222" class="ln" marker-end="url(#ah)"/>
+      <rect x="222" y="30" width="84" height="48" rx="6" class="bxA"/><text x="264" y="54" class="c">MLPc</text>
+      <path d="M306,54H330" class="ln" marker-end="url(#ah)"/>
+      <circle cx="348" cy="54" r="15" class="bx"/><text x="348" y="54" class="c">+</text>
+      <path d="M363,54H387" class="ln" marker-end="url(#ah)"/>
+      <rect x="387" y="30" width="58" height="48" rx="6" class="bx"/><text x="416" y="54" class="c">LN</text>
+      <path d="M445,54H483" class="ln" marker-end="url(#ah)"/>
+      <text x="492" y="54" class="s acc">hc</text>
+      <path d="M103,30Q226,4 346,33" class="lnM dash" marker-end="url(#ahM)"/>
+      <text x="10" y="128" class="s lbl">half-step 2 · literal update</text>
+      <rect x="8" y="140" width="236" height="48" rx="6" class="bxM"/>
+      <text x="126" y="159" class="c">hℓ ‖ h¬ℓ ‖ mean(cls)</text><text x="126" y="176" class="c lbl">self, negation, mean of its clauses</text>
+      <path d="M244,164H268" class="ln" marker-end="url(#ah)"/>
+      <rect x="268" y="140" width="84" height="48" rx="6" class="bxA"/><text x="310" y="164" class="c">MLPℓ</text>
+      <path d="M352,164H376" class="ln" marker-end="url(#ah)"/>
+      <circle cx="394" cy="164" r="15" class="bx"/><text x="394" y="164" class="c">+</text>
+      <path d="M409,164H433" class="ln" marker-end="url(#ah)"/>
+      <rect x="433" y="140" width="58" height="48" rx="6" class="bx"/><text x="462" y="164" class="c">LN</text>
+      <path d="M491,164H529" class="ln" marker-end="url(#ah)"/>
+      <text x="538" y="164" class="s acc">hℓ</text>
+      <path d="M126,140Q250,114 392,143" class="lnM dash" marker-end="url(#ahM)"/>
+      <path d="M492,66C520,96 300,112 214,138" class="lnM dash faint" marker-end="url(#ahM)"/>
+      <text x="300" y="106" class="c lbl">updated clauses feed the literal step</text>
+    </svg>
+    <figcaption><b>The mean layer as a stack.</b> Each half-step concatenates a node's own vector with the mean of its neighbours, passes it through a two-layer MLP, adds the input back (residual) and applies LayerNorm. The clause update runs first; its output feeds the literal update, which also reads each literal's negation. Image by author.</figcaption>
+  </figure>
+  <p class="after"><code>h_lit[lit]</code> copies each literal's vector onto every edge it touches, and <code>scatter</code> averages the copies per clause. <code>flip_lit_emb</code> swaps each \((\neg x, x)\) row pair. After the last layer, a small MLP reads each variable's two literal vectors \([h_{\neg x} \| h_x]\) and outputs one number.</p>
+</section>
+
+<!-- ============ 5 ============ -->
+<section class="lesson" id="s5">
+  <div class="eyebrow">Part 5</div>
+  <h2>What a message-passing GNN can tell apart</h2>
+  <p class="goal">Goal: test, before training, whether a more expressive GNN could see anything the basic one cannot.</p>
+
+  <h3 id="s5-1">5.1 1-WL colour refinement</h3>
+  <p>The standard yardstick is <dfn>1-WL</dfn>, the Weisfeiler–Leman colour refinement <a class="cite" href="#r10">[10]</a>. Colour every node by its type. Each round, give each node a new colour determined by its current colour and the multiset of its neighbours' colours. Stop when no colour class splits.</p>
+  <div class="eq">\[
+  \chi^{(t+1)}(v) = \operatorname{HASH}\Big(\chi^{(t)}(v),\; \{\!\{\, \chi^{(t)}(u) : u \in N(v) \,\}\!\}\Big)
+  \]</div>
+  <p>where \(\chi^{(t)}(v)\) is node \(v\)'s colour after round \(t\), \(N(v)\) its neighbours (for a literal, also its negation), and \(\{\!\{\cdot\}\!\}\) a multiset, a set that counts repeats.</p>
+  <div class="key"><p><b>Theorem</b> (Xu et al. <a class="cite" href="#r11">[11]</a>; Morris et al. <a class="cite" href="#r12">[12]</a>). No message-passing GNN can separate two nodes that 1-WL gives the same colour. So two variables with the same final colour <b>must receive the same weight</b>, whatever the network learns.</p></div>
+  <div class="lab" id="lab-wl">
+    <div class="lt">Try it · 1-WL on ψ = (x1 ∨ x3) ∧ (x2 ∨ x3) ∧ (¬x1 ∨ ¬x2) ∧ (¬x3 ∨ x4)</div>
+    <svg id="wl-svg" viewBox="0 0 650 230" role="img" aria-label="Literal-clause graph of psi, coloured by 1-WL round"></svg>
+    <div class="ctl"><button type="button" id="wl-step">Next round</button><button type="button" id="wl-reset">Reset</button></div>
+    <div class="out" id="wl-out" aria-live="polite"></div>
+  </div>
+  <div class="ex">
+    <p><b>Walk through ψ</b> with the lab above.</p>
+    <ol class="steps">
+      <li><b>Round 1</b> splits by degree: \(x_3\) sits in two clauses, \(\neg x_4\) in none.</li>
+      <li><b>Round 2</b> splits the clauses that contain \(x_3\) (\(C_1, C_2\)) from \(C_3, C_4\), and gives \(\neg x_3\) and \(x_4\) their own colours.</li>
+      <li><b>Round 3</b> splits \(\neg x_1, \neg x_2\) from \(x_1, x_2\), and \(C_3\) from \(C_4\). Round 4 splits nothing, so refinement stops.</li>
+    </ol>
+    <p class="res">\(x_1\) and \(x_2\) end with the same colour, and correctly so: swapping them leaves ψ unchanged. No GNN that ignores variable names could, or should, give them different weights.</p>
+  </div>
+
+  <h3 id="s5-2">5.2 Mean, sum and multiset</h3>
+  <p>1-WL uses the full multiset; RLAF's layer uses the mean, which only sees proportions.</p>
+  <div class="tbl"><table>
+    <tr><th>Aggregator</th><th>Sees</th><th>Neighbours {a, a} vs {a, a, a, a}</th><th>Matches 1-WL?</th></tr>
+    <tr><td>1-WL multiset</td><td>every colour, with counts</td><td>different</td><td>—</td></tr>
+    <tr><td>Sum (GIN)</td><td>counts, as a vector sum</td><td>different (2h vs 4h)</td><td>yes</td></tr>
+    <tr><td>Mean (RLAF)</td><td>proportions only</td><td>same (h vs h)</td><td>only with degree as a feature</td></tr>
+    <tr><td>Max</td><td>which colours occur</td><td>same</td><td>no</td></tr>
+  </table></div>
+  <p>Each node's input already holds \(\log(1+\deg)\), and degree times proportions gives back the counts. <b>So on these inputs, the mean GNN can match 1-WL.</b></p>
+
+  <h3 id="s5-3">5.3 The check on real instances</h3>
+  <p>I ran 1-WL on all 300 validation and test instances (200 + 100). The whole run took 14 seconds.</p>
+  <figure class="fig">
+    <div class="stack" role="img" aria-label="Share of variables by 1-WL outcome">
+      <div class="srow"><span class="nm">Validation, CRYPTO(22)<small>200 instances</small></span>
+        <div class="strk"><span style="width:72.8%;background:var(--accent)">73% separated</span><span class="idle" style="width:27.2%;background:var(--idle)">27% tied</span></div></div>
+      <div class="srow"><span class="nm">Test, CRYPTO(20)<small>100 instances</small></span>
+        <div class="strk"><span style="width:75.3%;background:var(--accent)">75% separated</span><span class="idle" style="width:24.7%;background:var(--idle)">25% tied</span></div></div>
+      <div class="srow"><span class="nm">Control: mean GNN<small>without degree features</small></span>
+        <div class="strk"><span style="width:100%;background:var(--bit)">100% tied and branchable</span></div></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>separated from every other variable</span><span><i style="background:var(--idle)"></i>tied, but never branched on</span><span><i style="background:var(--bit)"></i>tied and branchable</span></div>
+    <figcaption><b>Figure 7.</b> Every variable of the validation and test instances, sorted by what 1-WL does with it. <b>0% of branchable variables are tied</b>, on every instance. Without degree features (bottom), a mean GNN cannot tell any two variables apart. Image by author.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Ties exist but do not matter.</b> Every tied variable occurs in no clause, or only in a one-literal clause that fixes it before the first decision.</li>
+    <li><b>The remaining ties are true symmetries.</b> On 10 instances the 1-WL classes matched the exact symmetry orbits from nauty <a class="cite" href="#r22">[22]</a>.</li>
+    <li><b>RLAF's mean GNN reaches the same partition</b> within 2–3 rounds, thanks to its degree features.</li>
+  </ul>
+  <div class="key"><p><b>Prediction.</b> On HiTag2, a GNN "more expressive than 1-WL" cannot distinguish any variable that matters. If GIN, a transformer or random features win, the gain comes from elsewhere: an easier-to-learn aggregation, long-range information flow, or a better graph. The comparison measures which architecture <em>learns</em> a good ranking, not which one <em>can represent</em> it.</p></div>
+</section>
+
+<!-- ============ 6 ============ -->
+<section class="lesson" id="s6">
+  <div class="eyebrow">Part 6</div>
+  <h2>Six contenders</h2>
+  <p class="goal">Goal: know what single idea each design adds to the mean layer.</p>
+  <p>All six share the input encoder, output head, data, labels and budget. Each swaps in one idea.</p>
+  <p>The six sit on a grid: three <b>source graphs</b> — the graph built from each instance — crossed with four <b>GNN architectures</b> run on it. I test six of the twelve cells: all four architectures on the plain CNF graph, and the two richer source graphs with the baseline mean layer.</p>
+  <div class="tbl"><table>
+    <tr><th>source graph ↓ \ architecture →</th><th>Mean</th><th>GIN</th><th>GPS</th><th>RNI</th></tr>
+    <tr><td>CNF (literal–clause)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+    <tr><td>XOR-aware</td><td>✓</td><td>—</td><td>—</td><td>—</td></tr>
+    <tr><td>ANF algebraic</td><td>✓</td><td>—</td><td>—</td><td>—</td></tr>
+  </table></div>
+  <p>The two richer graphs reuse the mean layer, so the grid separates the <em>graph</em> from the <em>architecture</em>. The detailed designs and what each tests:</p>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>Design</th><th>Idea it tests</th><th>Beyond 1-WL?</th><th>Prediction from Part 5</th></tr>
+    <tr><td>1</td><td>Mean MPNN <a class="cite" href="#r5">[5</a>, <a class="cite" href="#r8">8]</a></td><td>baseline</td><td>no</td><td>—</td></tr>
+    <tr><td>2</td><td>GIN <a class="cite" href="#r11">[11]</a></td><td>sum aggregation</td><td>no</td><td>same expressivity; may train differently</td></tr>
+    <tr><td>3</td><td>GPS + LapPE <a class="cite" href="#r13">[13</a>, <a class="cite" href="#r14">14]</a></td><td>global attention</td><td>yes</td><td>any gain is long-range flow</td></tr>
+    <tr><td>4</td><td>XOR-aware graph</td><td>a better graph</td><td>different graph</td><td>any gain is the input, not the layer</td></tr>
+    <tr><td>5</td><td>Random features <a class="cite" href="#r15">[15</a>, <a class="cite" href="#r16">16]</a></td><td>symmetry breaking</td><td>yes</td><td>only adds noise</td></tr>
+    <tr><td>6</td><td>ANF algebraic graph</td><td>the cipher's equations as a graph</td><td>different graph</td><td>any gain is the algebra, not the layer</td></tr>
+  </table></div>
+  <figure class="fig">
+    <svg viewBox="0 0 650 210" role="img" aria-label="What literal x1 listens to in four designs">
+      <g id="zoo"></g>
+    </svg>
+    <figcaption><b>Figure 8.</b> What literal \(x_1\) listens to in each design. All four hear its clauses (rust) and its negation; they differ in how messages combine and in what else \(x_1\) hears. Model 5 is model 1 with 16 random numbers appended to every literal's input. Image by author.</figcaption>
+  </figure>
+
+  <h3 id="s6-1">6.1 GIN: sum instead of mean</h3>
+  <p>The Graph Isomorphism Network <a class="cite" href="#r11">[11]</a> adds the node's own vector, scaled by a learned \(1 + \varepsilon\), to the <em>sum</em> of its neighbours:</p>
+  <div class="eq">\[ h_v \leftarrow \mathrm{MLP}\Big((1+\varepsilon)\, h_v + \sum_{u \in N(v)} h_u\Big) \]</div>
+  <p>A sum over a multiset is injective (for suitable features), so GIN matches 1-WL without relying on degree features.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 650 210" role="img" aria-label="The GIN layer as an operation stack: like the mean layer, but summing neighbours and adding the node's own vector scaled by one plus epsilon">
+      <text x="10" y="18" class="s lbl">half-step 1 · clause update</text>
+      <rect x="8" y="30" width="206" height="48" rx="6" class="bxX"/>
+      <text x="111" y="49" class="c">(1+ε)·hc + sum(lits)</text><text x="111" y="66" class="c lbl">scaled self + sum of its literals</text>
+      <path d="M214,54H238" class="ln" marker-end="url(#ah)"/>
+      <rect x="238" y="30" width="84" height="48" rx="6" class="bxA"/><text x="280" y="54" class="c">MLPc</text>
+      <path d="M322,54H346" class="ln" marker-end="url(#ah)"/>
+      <circle cx="364" cy="54" r="15" class="bx"/><text x="364" y="54" class="c">+</text>
+      <path d="M379,54H403" class="ln" marker-end="url(#ah)"/>
+      <rect x="403" y="30" width="58" height="48" rx="6" class="bx"/><text x="432" y="54" class="c">LN</text>
+      <path d="M461,54H499" class="ln" marker-end="url(#ah)"/>
+      <text x="508" y="54" class="s acc">hc</text>
+      <path d="M111,30Q240,4 362,33" class="lnM dash" marker-end="url(#ahM)"/>
+      <text x="10" y="128" class="s lbl">half-step 2 · literal update</text>
+      <rect x="8" y="140" width="258" height="48" rx="6" class="bxX"/>
+      <text x="137" y="159" class="c">(1+ε)·hℓ + sum(cls) ‖ h¬ℓ</text><text x="137" y="176" class="c lbl">scaled self + sum of its clauses, then negation</text>
+      <path d="M266,164H290" class="ln" marker-end="url(#ah)"/>
+      <rect x="290" y="140" width="84" height="48" rx="6" class="bxA"/><text x="332" y="164" class="c">MLPℓ</text>
+      <path d="M374,164H398" class="ln" marker-end="url(#ah)"/>
+      <circle cx="416" cy="164" r="15" class="bx"/><text x="416" y="164" class="c">+</text>
+      <path d="M431,164H455" class="ln" marker-end="url(#ah)"/>
+      <rect x="455" y="140" width="58" height="48" rx="6" class="bx"/><text x="484" y="164" class="c">LN</text>
+      <path d="M513,164H551" class="ln" marker-end="url(#ah)"/>
+      <text x="560" y="164" class="s acc">hℓ</text>
+      <path d="M137,140Q266,114 414,143" class="lnM dash" marker-end="url(#ahM)"/>
+    </svg>
+    <figcaption><b>The GIN layer as a stack.</b> Same residual-and-LayerNorm wrapper as the mean layer, with two swaps: neighbours are <em>summed</em> instead of averaged, and a node's own vector is added scaled by a learned \(1+\varepsilon\) rather than concatenated. Image by author.</figcaption>
+  </figure>
+  <p class="after">On this data GIN cannot see more than the mean layer, so it tests whether sum is <em>easier to learn with</em>.</p>
+
+  <h3 id="s6-2">6.2 GPS: add global attention</h3>
+  <p>Message passing is local: \(L\) layers reach \(L\) hops. A cipher repeats the same round function many times, so related variables can sit far apart. GPS <a class="cite" href="#r13">[13]</a> pairs each local step with global self-attention, where every node can attend to every other.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 650 120" role="img" aria-label="One GPS layer">
+      <text x="20" y="60" class="c">h</text>
+      <path d="M32,60H58" class="ln" marker-end="url(#ah)"/>
+      <rect x="60" y="30" width="130" height="60" rx="6" class="bxM"/><text x="125" y="52" class="c">mean layer</text><text x="125" y="70" class="c lbl">local, Part 4</text>
+      <path d="M190,60H216" class="ln" marker-end="url(#ah)"/>
+      <rect x="218" y="30" width="170" height="60" rx="6" class="bxX"/><text x="303" y="52" class="c">self-attention</text><text x="303" y="70" class="c lbl">over a formula's literals</text>
+      <path d="M388,60H414" class="ln" marker-end="url(#ah)"/>
+      <rect x="416" y="30" width="80" height="60" rx="6" class="bx"/><text x="456" y="52" class="c">+ &amp; LN</text><text x="456" y="70" class="c lbl">residual</text>
+      <path d="M496,60H522" class="ln" marker-end="url(#ah)"/>
+      <rect x="524" y="30" width="96" height="60" rx="6" class="bx"/><text x="572" y="52" class="c">MLP</text><text x="572" y="70" class="c lbl">+ &amp; LN</text>
+      <path d="M620,60H646" class="ln" marker-end="url(#ah)"/>
+      <path d="M200,60V105H403V68" class="lnM dash" marker-end="url(#ahM)"/><text x="303" y="112" class="c lbl">skip</text>
+    </svg>
+    <figcaption><b>Figure 9.</b> One GPS layer as I implemented it: the local step, then attention with a residual connection, then an MLP. The original GPS runs local and global in parallel. Image by author, after Rampášek et al. <a class="cite" href="#r13">[13]</a>.</figcaption>
+  </figure>
+  <div class="terms"><div class="tt">Terms used here</div><dl>
+    <dt>Positional encoding</dt><dd>Extra input features that tell attention where a node sits, since attention alone treats nodes as a set. <span class="eg">e.g. word positions in a Transformer.</span></dd>
+    <dt>Laplacian PE</dt><dd>Each node's entries in the first \(k\) eigenvectors of \(L = I - D^{-1/2} A D^{-1/2}\) <a class="cite" href="#r14">[14]</a>: the graph's low-frequency "sine waves". I use \(k = 16\). <span class="eg">e.g. on a path of 5 nodes, the second eigenvector rises smoothly from one end to the other.</span></dd>
+    <dt>Sign ambiguity</dt><dd>\(v\) and \(-v\) are equally valid eigenvectors, so I flip each one's sign at random during training. <span class="eg">e.g. the path's "rising" vector could equally be "falling".</span></dd>
+  </dl></div>
+  <p>Full attention over all ~9,800 nodes is expensive, so attention runs over each formula's ~1,070 literals only, packed into one padded sequence. The stack is exactly Figure 9: the local mean layer, then self-attention and a feed-forward block, each added back as a residual and LayerNorm-ed.</p>
+
+  <h3 id="s6-3">6.3 XOR-aware graph: change the graph, not the layer</h3>
+  <p>Three quarters of the clauses are fragments of XORs (Figure 3). The XOR-aware graph adds a third node type: one node per XOR, linked to both literals of each of its variables. The clause nodes stay, so the GNN sees both views. The solver still receives the original CNF.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 650 250" role="img" aria-label="One XOR as four clause nodes, and with an added XOR node">
+      <g id="xorfig"></g>
+    </svg>
+    <figcaption><b>Figure 10.</b> \(x_1 \oplus x_2 \oplus x_3 = 1\). Left: its four clause nodes in the plain LCG. Right: the XOR-aware graph keeps them (faded) and adds one XOR node with 6 edges, so one message hop reaches all three variables. Image by author.</figcaption>
+  </figure>
+  <div class="tbl"><table>
+    <tr><th>One \(k\)-variable XOR</th><th class="num">Clause nodes</th><th class="num">Edges</th><th class="num">Hops between its variables</th></tr>
+    <tr><td>Plain LCG</td><td class="num">\(2^{k-1}\)</td><td class="num">\(k \cdot 2^{k-1}\)</td><td class="num">2</td></tr>
+    <tr><td>XOR node only</td><td class="num">1</td><td class="num">\(2k\)</td><td class="num">2</td></tr>
+    <tr><td>\(k = 7\) (HiTag2's common case)</td><td class="num">64 vs 1</td><td class="num">448 vs 14</td><td class="num">2</td></tr>
+  </table></div>
+  <p>PyG's <code>HeteroConv</code> runs a separate convolution per edge type. Each XOR layer runs the mean layer, then literal → XOR → literal:</p>
+  <figure class="fig">
+    <svg viewBox="0 0 650 120" role="img" aria-label="The XOR-aware layer as a stack: the mean layer, then a literal-to-XOR hop and an XOR-to-literal hop, each a SAGE mean with residual and LayerNorm">
+      <text x="22" y="48" class="c">h</text>
+      <path d="M34,48H60" class="ln" marker-end="url(#ah)"/>
+      <rect x="60" y="24" width="150" height="48" rx="6" class="bxM"/><text x="135" y="43" class="c">mean layer</text><text x="135" y="60" class="c lbl">clause lane, Part 4</text>
+      <path d="M210,48H234" class="ln" marker-end="url(#ah)"/>
+      <rect x="234" y="24" width="176" height="48" rx="6" class="bxX"/><text x="322" y="43" class="c">lit → XOR</text><text x="322" y="60" class="c lbl">SAGE mean · + · LN</text>
+      <path d="M410,48H434" class="ln" marker-end="url(#ah)"/>
+      <rect x="434" y="24" width="176" height="48" rx="6" class="bxX"/><text x="522" y="43" class="c">XOR → lit</text><text x="522" y="60" class="c lbl">SAGE mean · + · LN</text>
+      <path d="M610,48H640" class="ln" marker-end="url(#ah)"/>
+      <path d="M234,24Q322,6 410,24" class="lnM dash" marker-end="url(#ahM)"/>
+      <path d="M434,24Q522,6 610,24" class="lnM dash" marker-end="url(#ahM)"/>
+      <text x="335" y="100" class="c lbl">the clause update is unchanged; XOR nodes add one extra message hop per layer</text>
+    </svg>
+    <figcaption><b>The XOR-aware layer as a stack.</b> PyG's <code>HeteroConv</code> runs one convolution per edge type. Each layer first runs the mean layer, then sends messages literal → XOR and XOR → literal with a SAGE mean aggregator, each hop wrapped in a residual and LayerNorm. Image by author.</figcaption>
+  </figure>
+  <p class="after">SAT4CryptoBench <a class="cite" href="#r17">[17]</a> found that graphs keeping XOR structure learn cryptographic instances better than plain CNF graphs. This model tests that idea inside the solver loop.</p>
+
+  <h3 id="s6-4">6.4 Random node features</h3>
+  <p>The textbook way past 1-WL is to append random numbers to every node's input <a class="cite" href="#r15">[15</a>, <a class="cite" href="#r16">16]</a>, so nodes that 1-WL ties almost surely look different:</p>
+  <div class="eq">\[ x_\ell = \big[\, \log(1 + \deg \ell) \,\big\|\, r_\ell \,\big], \qquad r_\ell \in \mathbb{R}^{16} \text{ drawn at random} \]</div>
+  <p>I redraw \(r_\ell\) at every training step and fix one draw at evaluation so predictions repeat. Part 5 predicts this can only add noise here: the only ties left are true symmetries, like \(x_1\) and \(x_2\) in ψ. And that is what the run shows: RNI scores the lowest AUROC of the six (0.9929, by about 0.001) and, as a guide, lands in the same band as the others — no better than the plain mean model.</p>
+
+  <h3 id="s6-5">6.5 ANF graph: the cipher's algebra, not its clauses</h3>
+  <p>The first five designs all read the clause (CNF) graph. But a CNF is a <em>compiled</em> form of the cipher: Grain of Salt starts from the algebra — XOR feedback and a non-linear filter over \(\mathbb{F}_2\) — and only then flattens it to clauses. The ANF-aware graph recovers that algebra (Grain of Salt writes the full variable dictionary into every CNF's comments) and, like the XOR-aware graph, changes the <em>input</em> rather than the layer: it reuses the mean backbone and adds one node per equation — an LFSR feedback relation, a filter definition, an output bit — joined to the literals of its variables, plus a per-variable role feature (state bit / filter / output, and clock).</p>
+  <div class="eq">\[ h_v \leftarrow \text{mean layer}(h_v), \qquad h_{\text{eqn}} \xleftrightarrow{\;\text{HeteroConv}\;} h_{\text{lit}} \]</div>
+  <p>The hypothesis: on the hardest instances, where the first five tie, exposing the equation structure the clause graph hides might finally help. One honesty caveat for the comparison — HiTag2's non-linearity is Karnaugh-compiled into the filter clauses, so this graph carries the equation structure but not explicit product monomials; a textbook ANF with monomial nodes would need regenerating the instances and would break comparability with the labelled test sets.</p>
+  <p class="after">Because it reuses the mean layer, a GNN on the ANF graph cannot out-separate 1-WL any more than GIN can; the test is whether the extra algebraic nodes hand the optimiser a signal the clause graph does not.</p>
+</section>
+
+<!-- ============ 7 ============ -->
+<section class="lesson" id="s7">
+  <div class="eyebrow">Part 7</div>
+  <h2>Training on UNSAT cores</h2>
+  <p class="goal">Goal: a cheap supervised signal that lets six designs be compared on a student budget.</p>
+  <p>RLAF trains with reinforcement learning, rewarding fewer solver decisions; that needs thousands of solver calls per step and 24–48 hours on an H100 <a class="cite" href="#r5">[5]</a>. I train on a supervised target instead.</p>
+  <div class="tbl"><table>
+    <tr><th></th><th>RLAF</th><th>This post</th></tr>
+    <tr><td>Signal</td><td>solver decisions (reward)</td><td>UNSAT-core membership (label)</td></tr>
+    <tr><td>Solver calls during training</td><td>thousands per step</td><td>none (labels computed once)</td></tr>
+    <tr><td>Loss</td><td>policy gradient (GRPO)</td><td>binary cross-entropy</td></tr>
+    <tr><td>Cost per model</td><td>24–48 GPU-hours</td><td>~18 GPU-minutes</td></tr>
+  </table></div>
+  <div class="terms"><div class="tt">Terms used here</div><dl>
+    <dt>UNSAT core</dt><dd>A subset of the clauses that is already unsatisfiable on its own. <span class="eg">e.g. in Figure 11, \(C_1\)–\(C_4\).</span></dd>
+    <dt>Core variable</dt><dd>A variable that occurs in a core clause. Branching on these first tends to give short proofs <a class="cite" href="#r18">[18]</a>.</dd>
+    <dt>DRAT proof</dt><dd>A log of the clauses a solver learned, which a checker can replay. <span class="eg">e.g. drat-trim <a class="cite" href="#r20">[20]</a> reports which original clauses the proof used: a core.</span></dd>
+  </dl></div>
+
+  <h3 id="s7-1">7.1 Generating the labels</h3>
+  <p>The target is computed once per instance, offline, with no neural network in the loop:</p>
+  <ol>
+    <li><b>Prove it.</b> Run CaDiCaL <a class="cite" href="#r19">[19]</a>, a complete SAT solver, on the UNSAT instance. On its way to the contradiction it emits a <dfn>DRAT proof</dfn> — the ordered log of the clauses it learned.</li>
+    <li><b>Extract the core.</b> drat-trim <a class="cite" href="#r20">[20]</a> replays that proof and reports which of the <em>original</em> clauses the proof actually used. That subset is an UNSAT core: unsatisfiable on its own.</li>
+    <li><b>Label the variables.</b> A variable gets \(y_x = 1\) if it occurs in any core clause, and \(0\) otherwise. These 0/1 labels are the supervised target (Figure 11).</li>
+  </ol>
+  <figure class="fig">
+    <svg viewBox="0 0 650 240" role="img" aria-label="Core labels on a five-clause UNSAT formula">
+      <g id="corefig"></g>
+    </svg>
+    <figcaption><b>Figure 11.</b> \((x_1 \lor x_2)(x_1 \lor \neg x_2)(\neg x_1 \lor x_3)(\neg x_1 \lor \neg x_3)(x_3 \lor x_4)\). \(C_1, C_2\) force \(x_1\); \(C_3, C_4\) force \(\neg x_1\); so \(C_1\)–\(C_4\) are a core. \(x_4\) appears only in \(C_5\) and gets label 0. Image by author.</figcaption>
+  </figure>
+  <p>38% of variables are in the core on the CRYPTO(22) training set and 44% on the CRYPTO(20) test set, so the labels are informative rather than almost-all-one or almost-all-zero. Labelling 4,300 instances took under a minute on a laptop; I dropped 4 degenerate instances whose cores had 6 or fewer variables. Because the labels are precomputed, <b>the GNN never calls the solver while it trains</b> — the whole cost of the signal is paid once, up front.</p>
+
+  <h3 id="s7-2">7.2 From labels to weights</h3>
+  <p>Each model learns to predict core membership with a binary cross-entropy loss, and its per-variable output \(z_x\) becomes the solver's weight:</p>
+  <div class="eq">\[
+  \begin{aligned}
+  \mathcal{L} &= -\frac{1}{|V|} \sum_{x \in V} \Big[ y_x \log \sigma(z_x) + (1 - y_x) \log\big(1 - \sigma(z_x)\big) \Big]\\
+  w(x) &= 1 + \alpha\, \sigma(z_x)
+  \end{aligned}
+  \]</div>
+  <p>where \(z_x\) is the model's output for variable \(x\), \(\sigma\) the sigmoid, and \(\alpha\) sets how strongly the solver follows the ranking, tuned on validation <a class="cite" href="#r5">[5]</a>. I chose a single \(\alpha = 30\) for every model on the 200 validation instances; the decision-ratio curve is flat above about 10, and at \(\alpha = 30\) all architectures sit within 0.086–0.092× there. (This is far above RLAF's best scale of 0.01: a 0/1-ish target wants a large gap between likely-core and unlikely-core variables, so that above ~10 the weights act as a pure ranking.)</p>
+<pre><code>for batch in loader:
+    with torch.autocast(device_type="cuda"):
+        loss = F.binary_cross_entropy_with_logits(model(batch).float(), batch["var"].y)
+    opt.zero_grad(set_to_none=True)
+    scaler.scale(loss).backward()
+    ...</code></pre>
+  <p class="after">Every model is trained with 3 seeds on 4,000 CRYPTO(22) instances, selected on 200 validation instances, and tested on the 100 harder CRYPTO(20) instances. Each has 128-dimensional embeddings and 6 message-passing layers, trained with AdamW (learning rate \(3\times10^{-4}\), one-cycle schedule) for 20 epochs on a spot NVIDIA L4 — about 18 minutes and well under a dollar per model, so all 18 runs (six designs × three seeds) finished in an evening.</p>
+
+  <h3 id="s7-3">7.3 How RLAF uses reinforcement learning instead</h3>
+  <p>RLAF <a class="cite" href="#r5">[5]</a> skips the labels and optimises the solver directly. The GNN defines a <dfn>policy</dfn> that proposes the weights \(w(x)\), and the reward is the (negative) number of decisions Glucose takes when it runs with them — so the thing being optimised is exactly the thing we care about, with no core-label proxy in between. Because that reward comes from running the solver rather than from a fixed target, the update is a <dfn>group-relative policy gradient</dfn> (GRPO): for each instance it samples several weightings from the policy, runs the solver on each, and pushes the policy toward the weightings that cut decisions most, using the group's own mean reward as the baseline — no separate value network. It is the stronger signal, but an expensive one: thousands of solver calls per training step, and 24–48 GPU-hours per model against this post's ~18 minutes. Part 8.3 reports a short 200-iteration run of exactly this objective on the mean and GIN backbones, as a check on how much the cheap supervised proxy gives up.</p>
+</section>
+
+<!-- ============ 8 ============ -->
+<section class="lesson" id="s8">
+  <div class="eyebrow">Part 8</div>
+  <h2>Results</h2>
+  <p class="goal">Goal: score each model twice: does it find the core, and does it make the solver faster?</p>
+  <div class="terms"><div class="tt">Terms used here</div><dl>
+    <dt>AUROC</dt><dd>The probability that a random core variable is ranked above a random non-core variable; 0.5 is chance. <span class="eg">e.g. 0.8: four out of five such pairs are in the right order.</span></dd>
+    <dt>Average precision (AP)</dt><dd>Precision averaged over the ranks of the core variables; it rewards getting the <em>top</em> of the ranking right, the part the solver uses first.</dd>
+  </dl></div>
+  <h3 id="s8-1">8.1 Every model finds the core</h3>
+  <p>All six designs predict core membership almost perfectly, and within 0.001 AUROC of each other — the 1-WL reading from Part 5, confirmed: more expressive models do not predict the core better here.</p>
+  <div class="tbl"><table>
+    <tr><th>Model</th><th class="num">Params</th><th class="num">AUROC</th><th class="num">AP</th></tr>
+    <tr><td>GPS + LapPE</td><td class="num">1.63 M</td><td class="num">0.9941</td><td class="num">0.9930</td></tr>
+    <tr><td>ANF algebraic</td><td class="num">1.26 M</td><td class="num">0.9938</td><td class="num">0.9928</td></tr>
+    <tr><td>GIN</td><td class="num">0.63 M</td><td class="num">0.9937</td><td class="num">0.9927</td></tr>
+    <tr><td>XOR-aware</td><td class="num">1.26 M</td><td class="num">0.9933</td><td class="num">0.9921</td></tr>
+    <tr><td>Mean MPNN</td><td class="num">0.83 M</td><td class="num">0.9931</td><td class="num">0.9919</td></tr>
+    <tr><td>Random features</td><td class="num">0.83 M</td><td class="num">0.9929</td><td class="num">0.9917</td></tr>
+  </table></div>
+  <p>Test AUROC/AP on 100 CRYPTO(20) instances; the std over 3 seeds is at most 0.0002, so the gaps are real but span only 0.0012. A random ranking scores AP 0.445.</p>
+
+  <h3 id="s8-2">8.2 But prediction quality is not what the solver needs</h3>
+  <p>Guided with \(w = 1 + 30\,\sigma(z_x)\), every model cuts Glucose's decisions far below random weights on every set. The striking part: the ranking by AUROC is almost the <em>reverse</em> of the ranking as a guide.</p>
+  <div class="tbl"><table>
+    <tr><th>Decisions vs plain (mean ratio)</th><th class="num">C(20)</th><th class="num">C(18)</th><th class="num">C(15)</th><th class="num">C(12)</th><th class="num">C(10)</th></tr>
+    <tr><td>Random weights</td><td class="num">0.24×</td><td class="num">0.40×</td><td class="num">0.85×</td><td class="num">1.01×</td><td class="num">0.90×</td></tr>
+    <tr><td>Mean MPNN (best guide)</td><td class="num">0.11×</td><td class="num">0.18×</td><td class="num">0.45×</td><td class="num">0.63×</td><td class="num">0.58×</td></tr>
+    <tr><td>ANF algebraic</td><td class="num">0.11×</td><td class="num">0.18×</td><td class="num">0.47×</td><td class="num">0.65×</td><td class="num">0.66×</td></tr>
+  </table></div>
+  <p>Random weights stop helping by CRYPTO(12) (1.01×), yet the learned guide still removes a third to a half of the solver's decisions on the hardest sets. The plain <b>mean model is the best guide on every set</b>; across the other four architectures the spread is only 2–7% — mean wins 64–79% of instances head-to-head (all \(p &lt; 0.01\) by a paired Wilcoxon test). GPS, highest on AUROC, is among the weakest guides. The ANF algebraic graph matches the mean model on the easier sets (0.11× and 0.18×) and stays a touch behind it on the hardest — 0.47× / 0.65× / 0.66× on CRYPTO(15) / (12) / (10), against the mean guide's 0.45× / 0.63× / 0.58× — never once beating it. Counting the GNN's forward pass (0.12–0.19 s on CPU), the mean model still makes Glucose 1.8–4.8× faster end to end.</p>
+  <p class="after">So a better core predictor is not a better guide. What the solver uses is the <em>order</em> of the top-ranked variables, and that order saturates at the mean layer: extra expressivity, and the algebraic graph, move prediction by a decimal and the solver not at all.</p>
+
+  <h3 id="s8-3">8.3 Supervised labels vs. RLAF's reinforcement learning</h3>
+  <p>The UNSAT-core label is a <em>proxy</em> for what RLAF optimises directly: fewer solver decisions. How much does the proxy give up? I ran a short 200-iteration GRPO run (RLAF's own reward) on the mean and GIN backbones, plus a mean policy fine-tuned on the harder CRYPTO(15) instances. These are single-policy runs, not 3-seed averages, so read them as a direction, not a decimal.</p>
+  <div class="tbl"><table>
+    <tr><th>Decisions vs plain (mean ratio)</th><th class="num">C(20)</th><th class="num">C(18)</th><th class="num">C(15)</th><th class="num">C(12)</th><th class="num">C(10)</th></tr>
+    <tr><td><b>Supervised mean</b> (best SL guide)</td><td class="num">0.11×</td><td class="num">0.18×</td><td class="num">0.45×</td><td class="num">0.63×</td><td class="num">0.58×</td></tr>
+    <tr><td>RL mean (200 iters)</td><td class="num">0.08×</td><td class="num">0.13×</td><td class="num">0.37×</td><td class="num">0.58×</td><td class="num">0.67×</td></tr>
+    <tr><td>RL GIN (200 iters)</td><td class="num">0.08×</td><td class="num">0.14×</td><td class="num">0.40×</td><td class="num">0.61×</td><td class="num">0.69×</td></tr>
+    <tr class="hi"><td><b>RL mean, fine-tuned on C(15)</b> (best guide overall)</td><td class="num">0.08×</td><td class="num">0.12×</td><td class="num">0.30×</td><td class="num">0.42×</td><td class="num">0.44×</td></tr>
+  </table></div>
+  <p>Two things stand out. First, <b>RL does beat the supervised proxy</b> where both work well — about a quarter fewer decisions on CRYPTO(20), 0.08× against 0.11× — and fine-tuning on harder instances widens the gap to a third on the mid-hard sets (0.30× against 0.45× on CRYPTO(15)). A label is cheaper than a reward, but it is not free. Second, and the point of this post, <b>RL does not change the architecture verdict</b>: the GIN policy tracks the mean policy within a few percent on every set, exactly as the supervised GIN tracked the supervised mean. Whichever signal trains the network, the plain mean backbone guides as well as the more expressive one.</p>
+  <p class="after">On the hardest set the picture flips: the generic RL policies fall <em>behind</em> the supervised mean (0.67× and 0.69× against 0.58×), so a short, generically-trained RL run does not transfer to the very hardest instances. The exception is the policy fine-tuned on harder CRYPTO(15) instances — it stays the best guide of all on every hard set, down to 0.44× on CRYPTO(10). The lesson is about <em>what you train on</em>, not reinforcement learning as such.</p>
+</section>
+
+<!-- ============ 9 ============ -->
+<section class="lesson" id="s9">
+  <div class="eyebrow">Part 9</div>
+  <h2>What I learned</h2>
+  <ol class="body">
+    <li><b>Find the real baseline first.</b> A random variable order already removes about three quarters of the solver's work on these instances, so a learned guide has to beat random weights.</li>
+    <li><b>A guide is a ranking.</b> The order of the weights is what helps. With ties broken by variable number, even perfect labels did worse than random weights.</li>
+    <li><b>Run 1-WL before paying for expressivity.</b> A 14-second colour-refinement run showed that a plain message-passing GNN already separates every variable the solver branches on. Any GNN-for-SAT project can run the same check.</li>
+    <li><b>Expressivity was not the bottleneck.</b> No more expressive architecture — GIN, GPS, random features — and no different source graph — the XOR-aware or the ANF algebraic graph — beat the plain mean layer; mean was the best guide on every set, by 2–7%. The clause graph was never what limited the guide, exactly as the 14-second 1-WL check predicted. The expensive experiment confirmed what the cheap one said.</li>
+  </ol>
+  <p>This study has limits: a supervised proxy for RLAF's reinforcement learning, one cipher and instance family, and 3 seeds per model. A short 200-iteration RL run of the mean model is a partial check on the proxy — it reaches 0.08× on CRYPTO(20), about a quarter below the supervised 0.11×, but that edge shrinks with difficulty and, on the hardest CRYPTO(10) set, the generic policy slips behind the supervised guide — only an RL policy fine-tuned on harder instances stays ahead there (Part 8.3). A GIN RL run tracks the mean throughout, so RL does not change the architecture verdict either. Natural next steps are an unseen cipher such as the Simon instances in SAT4CryptoBench <a class="cite" href="#r17">[17]</a>, and learned guidance inside CryptoMiniSat <a class="cite" href="#r23">[23]</a>, which reasons about XORs natively.</p>
+  <p>All code, from data generation to evaluation, is in the <a href="https://github.com/ThatLilyX/gnn-sat-crypto">GitHub repository</a>, and the labelled instances are on <a href="https://huggingface.co/datasets/lilyxiong624/gnn-sat-crypto-hitag2">Hugging Face</a>.</p>
+
+  <h3>Acknowledgements</h3>
+  <p>This project builds on RLAF by Jan Tönshoff and Martin Grohe <a class="cite" href="#r5">[5]</a> (MIT licence), which provided the solver interface, the graph construction and the baseline layer. Instances were generated with Grain of Salt <a class="cite" href="#r4">[4]</a>. Thanks to the CS224W teaching staff. All figures are by the author; Figure 9 is redrawn after the GPS paper <a class="cite" href="#r13">[13]</a>.</p>
+</section>
+
+<section class="lesson" id="refs">
+  <h2>References</h2>
+  <ol class="refs">
+    <li id="r1">R. Verdult, F. D. Garcia and J. Balasch, Gone in 360 Seconds: Hijacking with Hitag2 (2012), USENIX Security</li>
+    <li id="r2">N. T. Courtois, S. O'Neil and J.-J. Quisquater, Practical Algebraic Attacks on the Hitag2 Stream Cipher (2009), ISC</li>
+    <li id="r3">M. Soos, K. Nohl and C. Castelluccia, Extending SAT Solvers to Cryptographic Problems (2009), SAT</li>
+    <li id="r4">M. Soos, Grain of Salt: An Automated Way to Test Stream Ciphers through SAT Solvers (2010), Tools'10 Workshop</li>
+    <li id="r5">J. Tönshoff and M. Grohe, Learning from Algorithm Feedback: One-Shot SAT Solver Guidance with GNNs (2026), ICLR. <a href="https://arxiv.org/abs/2505.16053">arXiv:2505.16053</a></li>
+    <li id="r6">G. Audemard and L. Simon, Predicting Learnt Clauses Quality in Modern SAT Solvers (2009), IJCAI</li>
+    <li id="r7">M. W. Moskewicz, C. F. Madigan, Y. Zhao, L. Zhang and S. Malik, Chaff: Engineering an Efficient SAT Solver (2001), DAC</li>
+    <li id="r8">D. Selsam, M. Lamm, B. Bünz, P. Liang, L. de Moura and D. L. Dill, Learning a SAT Solver from Single-Bit Supervision (2019), ICLR</li>
+    <li id="r9">J. Gilmer, S. S. Schoenholz, P. F. Riley, O. Vinyals and G. E. Dahl, Neural Message Passing for Quantum Chemistry (2017), ICML</li>
+    <li id="r10">B. Weisfeiler and A. Leman, The Reduction of a Graph to Canonical Form and the Algebra which Appears Therein (1968), NTI Series 2</li>
+    <li id="r11">K. Xu, W. Hu, J. Leskovec and S. Jegelka, How Powerful are Graph Neural Networks? (2019), ICLR</li>
+    <li id="r12">C. Morris, M. Ritzert, M. Fey, W. L. Hamilton, J. E. Lenssen, G. Rattan and M. Grohe, Weisfeiler and Leman Go Neural: Higher-Order Graph Neural Networks (2019), AAAI</li>
+    <li id="r13">L. Rampášek, M. Galkin, V. P. Dwivedi, A. T. Luu, G. Wolf and D. Beaini, Recipe for a General, Powerful, Scalable Graph Transformer (2022), NeurIPS</li>
+    <li id="r14">V. P. Dwivedi, C. K. Joshi, A. T. Luu, T. Laurent, Y. Bengio and X. Bresson, Benchmarking Graph Neural Networks (2023), JMLR</li>
+    <li id="r15">R. Abboud, İ. İ. Ceylan, M. Grohe and T. Lukasiewicz, The Surprising Power of Graph Neural Networks with Random Node Initialization (2021), IJCAI</li>
+    <li id="r16">R. Sato, M. Yamada and H. Kashima, Random Features Strengthen Graph Neural Networks (2021), SDM</li>
+    <li id="r17">X. Zheng, X. Song, B. Qiu, Y. Li, Z. Gui and J. Yan, Bridging Crypto with ML-Based Solvers: The SAT Formulation and Benchmarks (2025), NeurIPS Datasets and Benchmarks</li>
+    <li id="r18">D. Selsam and N. Bjørner, Guiding High-Performance SAT Solvers with Unsat-Core Predictions (2019), SAT</li>
+    <li id="r19">A. Biere, T. Faller, K. Fazekas, M. Fleury, N. Froleyks and F. Pollitt, CaDiCaL 2.0 (2024), CAV</li>
+    <li id="r20">N. Wetzler, M. J. H. Heule and W. A. Hunt Jr., DRAT-trim: Efficient Checking and Trimming Using Expressive Clausal Proofs (2014), SAT</li>
+    <li id="r21">M. Fey and J. E. Lenssen, Fast Graph Representation Learning with PyTorch Geometric (2019), ICLR Workshop on Representation Learning on Graphs and Manifolds</li>
+    <li id="r22">B. D. McKay and A. Piperno, Practical Graph Isomorphism, II (2014), Journal of Symbolic Computation</li>
+    <li id="r23">M. Soos, CryptoMiniSat 5 (2016–), <a href="https://github.com/msoos/cryptominisat">github.com/msoos/cryptominisat</a></li>
+    <li id="r24">Anthropic and OpenAI, Joint Statement from Anthropic and OpenAI on Recent Advances in Cryptography (2026), <a href="https://www.anthropic.com/news/joint-statement-cryptography">anthropic.com/news/joint-statement-cryptography</a></li>
+    <li id="r25">Office of the National Cyber Director, NSA and CISA, Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities (2026), <a href="https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities">cisa.gov</a></li>
+    <li id="r26">Anthropic, Galactic Quasi-Polynomial Quantum Algorithms for Integral and Module Lattices, with three companion papers and a Lean formalization (2026), <a href="https://github.com/anthropics/formal-math/tree/main/lattices">github.com/anthropics/formal-math</a></li>
+    <li id="r27">CNBC, Bitcoin Trades below $41,000, Cut in Half in One Month from AI Encryption Fears (2026), <a href="https://www.cnbc.com/2026/12/05/bitcoin-ai-encryption-quantum-risk.html">cnbc.com</a></li>
+  </ol>
+  <footer>Draft for review · yellow marks are open items</footer>
+</section>
+</main>
+</div>
+
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'}};
+</script>
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const tex=el=>{if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([el]);};
+const svgEl=(tag,attrs,text)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e;};
+const lit=(g,x,y,lab,r=17,cls='lit')=>{g.appendChild(svgEl('circle',{cx:x,cy:y,r,class:cls}));g.appendChild(svgEl('text',{x,y,class:'c on'},lab));};
+const box=(g,x,y,lab,cls='cls',s=32)=>{g.appendChild(svgEl('rect',{x:x-s/2,y:y-s/2,width:s,height:s,class:cls}));if(lab)g.appendChild(svgEl('text',{x,y,class:'c on'},lab));};
+const line=(g,x1,y1,x2,y2,cls='lnM',mk)=>{const a={d:`M${x1},${y1}L${x2},${y2}`,class:cls};if(mk)a['marker-end']=`url(#${mk})`;g.appendChild(svgEl('path',a));};
+
+/* XOR width lab */
+{
+  const k=document.getElementById('x-k'),kv=document.getElementById('x-kv'),o=document.getElementById('x-out');
+  const f=n=>n.toLocaleString('en-US');
+  const X=()=>{const n=+k.value;kv.textContent=n;const c=2**(n-1);
+    o.innerHTML=`<span>plain LCG: <b>${f(c)}</b> clause nodes, <b>${f(n*c)}</b> clause–literal edges</span><span>XOR-aware: + <b>1</b> XOR node with <b>${2*n}</b> edges</span>`+
+      (n===7?'<span>k = 7 is HiTag2\'s common case: about 93 such XORs per instance.</span>':'');};
+  k.addEventListener('input',X);X();
+}
+
+/* Baselines dot strip */
+{
+  const R={"rnd":[0.115,0.234,0.259,0.252,0.229,0.434,0.222,0.352,0.169,0.21,0.387,0.122,0.114,0.313,0.175,0.597,0.259,0.396,0.17,0.221,0.249,0.209,0.225,0.249,0.096,0.266,0.226,0.09,0.198,0.33,0.199,0.218,0.234,0.395,0.184,0.353,0.119,0.268,0.245,0.247,0.238,0.407,0.302,0.208,0.127,0.76,0.268,0.214,0.458,0.216,0.194,0.281,0.208,0.231,0.405,0.257,0.152,0.557,0.381,0.215,0.153,0.157,0.083,0.311,0.229,0.194,0.27,0.213,0.349,0.262,0.223,0.303,0.174,0.188,0.363,0.163,0.106,0.116,0.344,0.189,0.322,0.143,0.365,0.233,0.171,0.515,0.249,0.163,0.216,0.182,0.145,0.249,0.123,0.21,0.152,0.429,0.294,0.276,0.377,0.127],"orc":[0.073,0.186,0.194,0.162,0.216,0.241,0.121,0.163,0.075,0.123,0.164,0.116,0.087,0.203,0.166,0.308,0.248,0.191,0.108,0.121,0.135,0.154,0.173,0.213,0.096,0.179,0.097,0.05,0.189,0.194,0.139,0.204,0.186,0.29,0.251,0.228,0.111,0.113,0.182,0.161,0.146,0.398,0.238,0.165,0.087,0.283,0.149,0.141,0.288,0.112,0.15,0.161,0.166,0.233,0.317,0.232,0.128,0.47,0.222,0.159,0.085,0.084,0.086,0.254,0.127,0.117,0.235,0.165,0.206,0.22,0.208,0.195,0.134,0.154,0.251,0.141,0.076,0.103,0.213,0.17,0.397,0.095,0.308,0.172,0.123,0.25,0.119,0.15,0.203,0.11,0.139,0.167,0.084,0.168,0.138,0.203,0.187,0.234,0.297,0.133],"idx":[0.123,0.33,0.311,0.283,0.374,0.401,0.288,0.327,0.142,0.219,0.271,0.241,0.157,0.5,0.316,0.424,0.381,0.409,0.22,0.254,0.317,0.227,0.231,0.36,0.11,0.378,0.207,0.114,0.415,0.311,0.28,0.387,0.297,0.427,0.35,0.479,0.221,0.255,0.313,0.268,0.306,0.548,0.429,0.299,0.172,0.495,0.339,0.27,0.427,0.246,0.291,0.305,0.5,0.23,0.62,0.414,0.232,0.707,0.39,0.225,0.186,0.177,0.098,0.47,0.218,0.199,0.322,0.366,0.348,0.388,0.432,0.267,0.231,0.259,0.466,0.255,0.082,0.117,0.384,0.247,0.488,0.205,0.881,0.281,0.23,0.493,0.254,0.244,0.334,0.197,0.3,0.323,0.173,0.342,0.29,0.373,0.282,0.4,0.494,0.224],"anti":[0.483,0.679,1.125,0.606,0.749,0.617,0.486,0.559,0.455,0.413,0.92,0.285,0.367,0.534,0.501,0.879,0.463,0.505,0.359,0.485,0.693,0.455,0.534,0.613,0.326,0.697,0.503,0.273,0.558,0.781,0.469,0.441,1.1,0.731,0.508,0.965,0.365,0.454,0.935,0.889,0.503,0.838,0.546,0.618,0.414,0.893,0.685,0.567,0.736,0.596,0.613,0.944,0.506,0.469,0.735,0.931,0.488,0.823,0.858,0.511,0.375,0.356,0.327,0.804,0.67,0.514,0.744,0.667,0.942,0.845,0.737,0.64,0.476,0.552,1.035,0.48,0.27,0.283,0.874,0.438,0.595,0.461,0.503,0.77,0.464,0.991,0.522,0.685,0.425,0.481,0.594,0.472,0.381,0.714,0.668,0.738,0.45,0.668,0.781,0.405]};
+  const s=document.getElementById('fig-base');
+  const rows=[['Plain Glucose',null,'mut'],['Core labels, core last',R.anti,'mut'],['Core labels, index ties',R.idx,'mut'],['Random weights',R.rnd,'ink'],['Core labels, random ties',R.orc,'acc']];
+  const L=206,Rr=585,lo=Math.log(0.04),hi=Math.log(1.6),X=v=>L+(Math.log(v)-lo)/(hi-lo)*(Rr-L);
+  const top=28,dy=50;
+  for(const t of [0.05,0.1,0.2,0.5,1]){s.appendChild(svgEl('path',{d:`M${X(t)},${top-18}V${top+dy*4+18}`,class:t===1?'lnM dash':'grid'}));
+    s.appendChild(svgEl('text',{x:X(t),y:top+dy*4+34,class:'c lbl'},t+'×'));}
+  s.appendChild(svgEl('text',{x:(L+Rr)/2,y:top+dy*4+56,class:'c lbl'},'decisions relative to plain Glucose (log scale, lower is better)'));
+  s.appendChild(svgEl('text',{x:650,y:top-18,class:'e lbl'},'median'));
+  let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  rows.forEach(([name,data,tone],i)=>{
+    const y=top+i*dy, col=tone==='acc'?'var(--accent)':tone==='ink'?'var(--fg)':'var(--muted)';
+    s.appendChild(svgEl('text',{x:L-12,y,class:'e lbl'+(tone==='acc'?' acc':''),style:'font-size:13.5px'},name));
+    const vals=data||[1];
+    for(const v of vals){const c=svgEl('circle',{cx:X(v),cy:y+(data?(rnd()-.5)*26:0),r:data?3:4.5,fill:col,opacity:data?.45:.9});
+      c.appendChild(svgEl('title',{},`${name}: ${v.toFixed(2)}×`));s.appendChild(c);}
+    const srt=[...vals].sort((a,b)=>a-b),h=srt.length>>1,m=srt.length%2?srt[h]:(srt[h-1]+srt[h])/2;
+    s.appendChild(svgEl('path',{d:`M${X(m)},${y-17}V${y+17}`,stroke:col,'stroke-width':3,'stroke-linecap':'round'}));
+    s.appendChild(svgEl('text',{x:650,y,class:'e'+(tone==='acc'?' acc':''),'font-weight':tone==='acc'?600:400},m.toFixed(2)+'×'));
+  });
+}
+
+/* Model zoo */
+{
+  const g=document.getElementById('zoo');
+  const P=[['Mean (RLAF)','mean of clauses',' + negation'],['GIN','(1+ε)·self',' + sum of clauses'],['GPS','mean layer',' + attention to all literals'],['XOR-aware','mean layer',' + XOR nodes']];
+  P.forEach(([t,a,b],i)=>{
+    const cx=81+i*162.5;
+    g.appendChild(svgEl('text',{x:cx,y:12,class:'c hd'},t));
+    const nb=i===3?[cx-60,cx-20,cx+20,cx+60]:[cx-48,cx,cx+48];
+    nb.forEach((x,j)=>{line(g,x,62,cx+(x-cx)*.25,112,'lnM','ahM');});
+    nb.forEach((x,j)=>{
+      if(i===3&&j===2){g.appendChild(svgEl('path',{d:`M${x},${30}L${x+15},${46}L${x},${62}L${x-15},${46}z`,class:'xn'}));g.appendChild(svgEl('text',{x,y:46,class:'c on'},'⊕'));}
+      else if(j===nb.length-1)lit(g,x,46,'¬x1',16);
+      else box(g,x,46,j===0?'c1':'c3','cls',28);
+    });
+    if(i===2){[-1,1].forEach(sd=>{const x=cx+sd*58;g.appendChild(svgEl('circle',{cx:x,cy:132,r:11,class:'lit',opacity:.35}));
+      g.appendChild(svgEl('path',{d:`M${x-sd*13},132H${cx+sd*22}`,class:'lnX dash','marker-end':'url(#ahX)'}));});}
+    lit(g,cx,132,'x1',18);g.appendChild(svgEl('circle',{cx,cy:132,r:20,class:'ring'}));
+    g.appendChild(svgEl('text',{x:cx,y:172,class:'c lbl'},a));
+    g.appendChild(svgEl('text',{x:cx,y:190,class:'c lbl'},b.trim()));
+  });
+}
+
+/* XOR figure */
+{
+  const g=document.getElementById('xorfig');
+  const labs=['x1','¬x1','x2','¬x2','x3','¬x3'];
+  const cl=[['x1','x2','x3'],['x1','¬x2','¬x3'],['¬x1','x2','¬x3'],['¬x1','¬x2','x3']];
+  [[0,false],[340,true]].forEach(([ox,withX])=>{
+    const lx=l=>ox+25+labs.indexOf(l)*52, cx=j=>ox+55+j*68;
+    cl.forEach((c,j)=>c.forEach(l=>line(g,lx(l),118,cx(j),190,withX?'lnM faint':'lnM')));
+    if(withX){labs.forEach(l=>line(g,ox+155,40,lx(l),101,'lnX'));
+      g.appendChild(svgEl('path',{d:`M${ox+155},16L${ox+177},38L${ox+155},60L${ox+133},38z`,class:'xn'}));g.appendChild(svgEl('text',{x:ox+155,y:38,class:'c on'},'⊕'));}
+    labs.forEach(l=>lit(g,lx(l),118,l,17));
+    cl.forEach((c,j)=>{const b=svgEl('g',withX?{opacity:.35}:{});box(b,cx(j),190,'C'+(j+1),'cls',30);g.appendChild(b);});
+    g.appendChild(svgEl('text',{x:ox+155,y:236,class:'c lbl'},withX?'+ 1 XOR node, 6 edges':'4 clause nodes, 12 edges'));
+  });
+}
+
+/* Core labels figure */
+{
+  const g=document.getElementById('corefig');
+  const L=['x1','¬x1','x2','¬x2','x3','¬x3','x4','¬x4'],lx=l=>45+L.indexOf(l)*80;
+  const C=[['x1','x2'],['x1','¬x2'],['¬x1','x3'],['¬x1','¬x3'],['x3','x4']],cx=j=>85+j*120;
+  C.forEach((c,j)=>c.forEach(l=>line(g,lx(l),58,cx(j),140,j<4?'lnB':'lnM')));
+  L.forEach(l=>lit(g,lx(l),42,l,17,l.endsWith('4')?'off':'lit'));
+  C.forEach((c,j)=>box(g,cx(j),150,'C'+(j+1),j<4?'cls':'off',30));
+  g.appendChild(svgEl('text',{x:cx(1.5),y:180,class:'c br'},'core: unsatisfiable on its own'));
+  g.appendChild(svgEl('text',{x:cx(4),y:180,class:'c lbl'},'not in core'));
+  [['x1',1],['x2',1],['x3',1],['x4',0]].forEach(([v,y],i)=>{const x=lx(v)+40;
+    g.appendChild(svgEl('rect',{x:x-34,y:202,width:68,height:28,rx:4,class:y?'bxA':'bxM'}));
+    g.appendChild(svgEl('text',{x,y:216,class:'c'+(y?' acc':'')},`${v}: ${y}`));});
+}
+
+/* 1-WL lab */
+{
+  const s=document.getElementById('wl-svg'),out=document.getElementById('wl-out');
+  const F=[[1,3],[2,3],[-1,-2],[-3,4]],n=4;
+  const names=[];for(let v=1;v<=n;v++){names.push('x'+v,'¬x'+v);}
+  const litId=l=>2*(Math.abs(l)-1)+(l<0?1:0);
+  const N=2*n+F.length, adj=Array.from({length:N},()=>[]);
+  F.forEach((c,j)=>c.forEach(l=>{adj[2*n+j].push(litId(l));adj[litId(l)].push(2*n+j);}));
+  for(let i=0;i<2*n;i++)adj[i].push(i^1);
+  const pos=[];for(let i=0;i<2*n;i++)pos.push([50+i*78,48]);
+  const cxs=[250,345,150,480];F.forEach((c,j)=>pos.push([cxs[j],185]));
+  const PAL=['#0d6b70','#a24a1f','#5b4bc4','#2f7d32','#b0306a','#1f5fa8','#8a6d00','#6b4f3a','#3f4b56','#c2410c','#0f766e'];
+  let col,slot,round,done;
+  const reset=()=>{col=Array.from({length:N},(_,i)=>i<2*n?0:1);slot=[0,1];round=0;done=false;draw();};
+  const step=()=>{
+    const sig=col.map((c,i)=>{const nb=adj[i].map(u=>col[u]).sort((a,b)=>a-b).join(',');return c+'|'+nb;});
+    const keys=[...new Set(sig)],nc=sig.map(k=>keys.indexOf(k));
+    const ns=[],used=new Set();
+    nc.forEach((k,i)=>{if(ns[k]==null){const p=slot[col[i]];if(!used.has(p)){ns[k]=p;used.add(p);}}});
+    let nxt=0;const taken=new Set([...used,...slot]);keys.forEach((_,k)=>{if(ns[k]==null){while(taken.has(nxt))nxt++;ns[k]=nxt;taken.add(nxt);}});
+    const before=new Set(col).size;col=nc;slot=ns;round++;if(new Set(col).size===before)done=true;draw();
+  };
+  const draw=()=>{
+    s.textContent='';
+    for(let i=0;i<N;i++)for(const u of adj[i])if(u>i){const [a,b]=pos[i],[c,d]=pos[u];
+      if(i<2*n&&u<2*n)s.appendChild(svgEl('path',{d:`M${a},${b-18}Q${(a+c)/2},${b-46} ${c},${d-18}`,class:'lnM dash'}));
+      else line(s,a,b,c,d);}
+    for(let i=0;i<N;i++){const [x,y]=pos[i],fill=PAL[slot[col[i]]%PAL.length];
+      const sh=i<2*n?svgEl('circle',{cx:x,cy:y,r:19,fill}):svgEl('rect',{x:x-18,y:y-18,width:36,height:36,fill});
+      s.appendChild(sh);s.appendChild(svgEl('text',{x,y,class:'c on'},i<2*n?names[i]:'C'+(i-2*n+1)));}
+    const k=new Set(col).size;
+    const groups={};for(let i=0;i<2*n;i+=2){const key=col[i]+','+col[i+1];(groups[key]=groups[key]||[]).push('x'+(i/2+1));}
+    const tied=Object.values(groups).filter(a=>a.length>1).map(a=>a.join(' and '));
+    out.innerHTML='';
+    const l1=document.createElement('span');l1.innerHTML=`round <b>${round}</b> · <b>${k}</b> colour classes`+(done?' · <b>stable: no class split</b>':'');out.appendChild(l1);
+    const l2=document.createElement('span');l2.textContent=round===0?'Start: literals one colour, clauses another.':(tied.length?'Variables still tied: '+tied.join('; '):'Every variable has its own colour.');out.appendChild(l2);
+    document.getElementById('wl-step').disabled=done;
+  };
+  document.getElementById('wl-step').addEventListener('click',step);
+  document.getElementById('wl-reset').addEventListener('click',reset);
+  reset();
+}
+
+/* outline highlight */
+{
+  const links=[...document.querySelectorAll('nav.rail a')],map={};links.forEach(a=>{map[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){let cur=null;
+    const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&map[e.target.id]&&cur!==e.target.id){cur=e.target.id;links.forEach(a=>a.classList.remove('on'));map[cur].classList.add('on');}}),{rootMargin:'0px 0px -70% 0px'});
+    document.querySelectorAll('h3[id],section.lesson[id]').forEach(h=>io.observe(h));}
+}
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg-full.js" async></script>
+</body></html>

@@ -1,0 +1,79 @@
+runs/core/gin_s0: 200 files -> runs/core/gin_s0/preds_val22.npz  AUROC 0.9908  AP 0.9862
+runs/core/gin_s1: 200 files -> runs/core/gin_s1/preds_val22.npz  AUROC 0.9908  AP 0.9862
+runs/core/gin_s2: 200 files -> runs/core/gin_s2/preds_val22.npz  AUROC 0.9908  AP 0.9862
+runs/core/gps_s0: 200 files -> runs/core/gps_s0/preds_val22.npz  AUROC 0.9912  AP 0.9867
+runs/core/gps_s1: 200 files -> runs/core/gps_s1/preds_val22.npz  AUROC 0.9911  AP 0.9867
+runs/core/gps_s2: 200 files -> runs/core/gps_s2/preds_val22.npz  AUROC 0.9910  AP 0.9864
+runs/core/mean_s0: 200 files -> runs/core/mean_s0/preds_val22.npz  AUROC 0.9901  AP 0.9850
+runs/core/mean_s1: 200 files -> runs/core/mean_s1/preds_val22.npz  AUROC 0.9900  AP 0.9850
+runs/core/mean_s2: 200 files -> runs/core/mean_s2/preds_val22.npz  AUROC 0.9902  AP 0.9851
+runs/core/rni_s0: 200 files -> runs/core/rni_s0/preds_val22.npz  AUROC 0.9898  AP 0.9846
+runs/core/rni_s1: 200 files -> runs/core/rni_s1/preds_val22.npz  AUROC 0.9899  AP 0.9847
+runs/core/rni_s2: 200 files -> runs/core/rni_s2/preds_val22.npz  AUROC 0.9898  AP 0.9846
+runs/core/xor_s0: 200 files -> runs/core/xor_s0/preds_val22.npz  AUROC 0.9904  AP 0.9855
+runs/core/xor_s1: 200 files -> runs/core/xor_s1/preds_val22.npz  AUROC 0.9902  AP 0.9851
+runs/core/xor_s2: 200 files -> runs/core/xor_s2/preds_val22.npz  AUROC 0.9904  AP 0.9854
+data/core_cache/test18.pt: 100 graphs (0 degenerate dropped)
+runs/core/gin_s0: 100 files -> runs/core/gin_s0/preds_test18.npz
+runs/core/gin_s1: 100 files -> runs/core/gin_s1/preds_test18.npz
+runs/core/gin_s2: 100 files -> runs/core/gin_s2/preds_test18.npz
+runs/core/gps_s0: 100 files -> runs/core/gps_s0/preds_test18.npz
+runs/core/gps_s1: 100 files -> runs/core/gps_s1/preds_test18.npz
+runs/core/gps_s2: 100 files -> runs/core/gps_s2/preds_test18.npz
+runs/core/mean_s0: 100 files -> runs/core/mean_s0/preds_test18.npz
+runs/core/mean_s1: 100 files -> runs/core/mean_s1/preds_test18.npz
+runs/core/mean_s2: 100 files -> runs/core/mean_s2/preds_test18.npz
+runs/core/rni_s0: 100 files -> runs/core/rni_s0/preds_test18.npz
+runs/core/rni_s1: 100 files -> runs/core/rni_s1/preds_test18.npz
+runs/core/rni_s2: 100 files -> runs/core/rni_s2/preds_test18.npz
+runs/core/xor_s0: 100 files -> runs/core/xor_s0/preds_test18.npz
+runs/core/xor_s1: 100 files -> runs/core/xor_s1/preds_test18.npz
+runs/core/xor_s2: 100 files -> runs/core/xor_s2/preds_test18.npz
+data/core_cache/test15.pt: 100 graphs (0 degenerate dropped)
+runs/core/gin_s0: 100 files -> runs/core/gin_s0/preds_test15.npz
+runs/core/gin_s1: 100 files -> runs/core/gin_s1/preds_test15.npz
+runs/core/gin_s2: 100 files -> runs/core/gin_s2/preds_test15.npz
+runs/core/gps_s0: 100 files -> runs/core/gps_s0/preds_test15.npz
+runs/core/gps_s1: 100 files -> runs/core/gps_s1/preds_test15.npz
+runs/core/gps_s2: 100 files -> runs/core/gps_s2/preds_test15.npz
+runs/core/mean_s0: 100 files -> runs/core/mean_s0/preds_test15.npz
+runs/core/mean_s1: 100 files -> runs/core/mean_s1/preds_test15.npz
+runs/core/mean_s2: 100 files -> runs/core/mean_s2/preds_test15.npz
+runs/core/rni_s0: 100 files -> runs/core/rni_s0/preds_test15.npz
+runs/core/rni_s1: 100 files -> runs/core/rni_s1/preds_test15.npz
+runs/core/rni_s2: 100 files -> runs/core/rni_s2/preds_test15.npz
+runs/core/xor_s0: 100 files -> runs/core/xor_s0/preds_test15.npz
+runs/core/xor_s1: 100 files -> runs/core/xor_s1/preds_test15.npz
+runs/core/xor_s2: 100 files -> runs/core/xor_s2/preds_test15.npz
+data/core_cache/test12.pt: 100 graphs (0 degenerate dropped)
+runs/core/gin_s0: 100 files -> runs/core/gin_s0/preds_test12.npz
+runs/core/gin_s1: 100 files -> runs/core/gin_s1/preds_test12.npz
+runs/core/gin_s2: 100 files -> runs/core/gin_s2/preds_test12.npz
+runs/core/gps_s0: 100 files -> runs/core/gps_s0/preds_test12.npz
+runs/core/gps_s1: 100 files -> runs/core/gps_s1/preds_test12.npz
+runs/core/gps_s2: 100 files -> runs/core/gps_s2/preds_test12.npz
+runs/core/mean_s0: 100 files -> runs/core/mean_s0/preds_test12.npz
+runs/core/mean_s1: 100 files -> runs/core/mean_s1/preds_test12.npz
+runs/core/mean_s2: 100 files -> runs/core/mean_s2/preds_test12.npz
+runs/core/rni_s0: 100 files -> runs/core/rni_s0/preds_test12.npz
+runs/core/rni_s1: 100 files -> runs/core/rni_s1/preds_test12.npz
+runs/core/rni_s2: 100 files -> runs/core/rni_s2/preds_test12.npz
+runs/core/xor_s0: 100 files -> runs/core/xor_s0/preds_test12.npz
+runs/core/xor_s1: 100 files -> runs/core/xor_s1/preds_test12.npz
+runs/core/xor_s2: 100 files -> runs/core/xor_s2/preds_test12.npz
+data/core_cache/test10.pt: 100 graphs (0 degenerate dropped)
+runs/core/gin_s0: 100 files -> runs/core/gin_s0/preds_test10.npz
+runs/core/gin_s1: 100 files -> runs/core/gin_s1/preds_test10.npz
+runs/core/gin_s2: 100 files -> runs/core/gin_s2/preds_test10.npz
+runs/core/gps_s0: 100 files -> runs/core/gps_s0/preds_test10.npz
+runs/core/gps_s1: 100 files -> runs/core/gps_s1/preds_test10.npz
+runs/core/gps_s2: 100 files -> runs/core/gps_s2/preds_test10.npz
+runs/core/mean_s0: 100 files -> runs/core/mean_s0/preds_test10.npz
+runs/core/mean_s1: 100 files -> runs/core/mean_s1/preds_test10.npz
+runs/core/mean_s2: 100 files -> runs/core/mean_s2/preds_test10.npz
+runs/core/rni_s0: 100 files -> runs/core/rni_s0/preds_test10.npz
+runs/core/rni_s1: 100 files -> runs/core/rni_s1/preds_test10.npz
+runs/core/rni_s2: 100 files -> runs/core/rni_s2/preds_test10.npz
+runs/core/xor_s0: 100 files -> runs/core/xor_s0/preds_test10.npz
+runs/core/xor_s1: 100 files -> runs/core/xor_s1/preds_test10.npz
+runs/core/xor_s2: 100 files -> runs/core/xor_s2/preds_test10.npz

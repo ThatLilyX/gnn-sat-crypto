@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gnn-sat-crypto — code reference</title>
+<style>
+ :root{--bg:#fbfaf7;--fg:#1c1b19;--mut:#6b6761;--line:#e4e0d8;--accent:#8a5a2b;--soft:#f2ece2;--code:#f6f3ec;--priv:#9b9790}
+ *{box-sizing:border-box} html{scroll-behavior:smooth}
+ body{margin:0;font:15px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;color:var(--fg);background:var(--bg)}
+ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+ .wrap{display:grid;grid-template-columns:280px 1fr;max-width:1200px;margin:0 auto;min-height:100vh}
+ nav{border-right:1px solid var(--line);padding:18px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+ nav h1{font-size:15px;margin:0 0 4px} nav .sub{color:var(--mut);font-size:12px;margin-bottom:12px}
+ nav .grp{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:14px 0 4px}
+ nav a{display:block;color:var(--fg);text-decoration:none;font-size:12.5px;padding:2px 6px;border-radius:5px}
+ nav a:hover{background:var(--soft)} nav a .c{color:var(--mut);font-size:11px}
+ main{padding:26px 34px;overflow:auto}
+ .search{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-size:13px;margin-bottom:8px;background:#fff}
+ .mod{margin:0 0 30px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+ .mod h2{font-size:17px;margin:0 0 2px} .mod h2 code{color:var(--accent)}
+ .mod .mdoc{color:var(--mut);margin:2px 0 10px} .meta{color:var(--priv);font-size:12px}
+ .item{margin:7px 0;padding-left:12px;border-left:2px solid var(--line)}
+ .item .sig{font-size:13px;white-space:pre-wrap} .item .sig .kw{color:var(--accent)}
+ .item .doc{color:var(--mut);font-size:12.5px;margin:1px 0 0}
+ .cls{margin:10px 0;padding:8px 10px;background:var(--code);border-radius:7px}
+ .cls .cname{font-size:14px} .cls .cname code{color:var(--accent)}
+ .priv{opacity:.6} .tag{font-size:10px;color:var(--priv);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:6px}
+ .hdr{max-width:1200px;margin:0 auto;padding:22px 34px 0} .hdr .big{font-size:22px;font-weight:600}
+ .hdr .tot{color:var(--mut);font-size:13px;margin-top:2px}
+ details summary{cursor:pointer} .togglepriv{font-size:12px;color:var(--accent);cursor:pointer;user-select:none}
+ @media(max-width:820px){.wrap{grid-template-columns:1fr} nav{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line)}}
+</style></head><body>
+<div class="hdr"><div class="big">gnn-sat-crypto — code reference</div>
+<div class="tot">51 modules · 24 classes · 187 functions/methods · generated 2026-12-08 · excludes data/runs/results/solvers/third_party/upstream blog</div></div>
+<div class="wrap">
+<nav><h1>Modules</h1><div class="sub">click to jump · <span class="togglepriv" onclick="togglePriv()">show/hide _private</span></div>
+<input class="search" id="q" placeholder="filter modules & names…" oninput="filt(this.value)">
+
+<div class="grp">(root)</div>
+<a href="#m_eval_harness_py" data-n="eval_harness.py">eval_harness.py <span class="c">· 13</span></a>
+<a href="#m_evaluate_base_solver_py" data-n="evaluate_base_solver.py">evaluate_base_solver.py <span class="c">· 4</span></a>
+<a href="#m_evaluate_guided_solver_py" data-n="evaluate_guided_solver.py">evaluate_guided_solver.py <span class="c">· 2</span></a>
+<a href="#m_generate_data_py" data-n="generate_data.py">generate_data.py <span class="c">· 0</span></a>
+<a href="#m_setup_py" data-n="setup.py">setup.py <span class="c">· 0</span></a>
+<a href="#m_train_rlaf_py" data-n="train_rlaf.py">train_rlaf.py <span class="c">· 3</span></a>
+<a href="#m_train_supervised_py" data-n="train_supervised.py">train_supervised.py <span class="c">· 5</span></a>
+<div class="grp">coretask</div>
+<a href="#m_coretask_anf_py" data-n="coretask/anf.py">anf.py <span class="c">· 5</span></a>
+<a href="#m_coretask_data_py" data-n="coretask/data.py">data.py <span class="c">· 8</span></a>
+<a href="#m_coretask_layers_py" data-n="coretask/layers.py">layers.py <span class="c">· 7</span></a>
+<a href="#m_coretask_models_py" data-n="coretask/models.py">models.py <span class="c">· 4</span></a>
+<a href="#m_coretask_predict_py" data-n="coretask/predict.py">predict.py <span class="c">· 2</span></a>
+<a href="#m_coretask_train_py" data-n="coretask/train.py">train.py <span class="c">· 3</span></a>
+<div class="grp">src</div>
+<a href="#m_src___init___py" data-n="src/__init__.py">__init__.py <span class="c">· 0</span></a>
+<a href="#m_src_datasets___init___py" data-n="src/datasets/__init__.py">__init__.py <span class="c">· 0</span></a>
+<a href="#m_src_datasets_generate_balanced_py" data-n="src/datasets/generate_balanced.py">generate_balanced.py <span class="c">· 1</span></a>
+<a href="#m_src_datasets_generate_col_py" data-n="src/datasets/generate_col.py">generate_col.py <span class="c">· 2</span></a>
+<a href="#m_src_datasets_generate_ksat_py" data-n="src/datasets/generate_ksat.py">generate_ksat.py <span class="c">· 2</span></a>
+<a href="#m_src_model___init___py" data-n="src/model/__init__.py">__init__.py <span class="c">· 0</span></a>
+<a href="#m_src_model_model_py" data-n="src/model/model.py">model.py <span class="c">· 3</span></a>
+<a href="#m_src_model_modules_py" data-n="src/model/modules.py">modules.py <span class="c">· 7</span></a>
+<a href="#m_src_policy___init___py" data-n="src/policy/__init__.py">__init__.py <span class="c">· 0</span></a>
+<a href="#m_src_policy_evaluate_py" data-n="src/policy/evaluate.py">evaluate.py <span class="c">· 6</span></a>
+<a href="#m_src_policy_policy_py" data-n="src/policy/policy.py">policy.py <span class="c">· 6</span></a>
+<a href="#m_src_profiling_py" data-n="src/profiling.py">profiling.py <span class="c">· 2</span></a>
+<a href="#m_src_solving___init___py" data-n="src/solving/__init__.py">__init__.py <span class="c">· 0</span></a>
+<a href="#m_src_solving_backbone_py" data-n="src/solving/backbone.py">backbone.py <span class="c">· 3</span></a>
+<a href="#m_src_solving_core_py" data-n="src/solving/core.py">core.py <span class="c">· 2</span></a>
+<a href="#m_src_solving_solver_py" data-n="src/solving/solver.py">solver.py <span class="c">· 7</span></a>
+<a href="#m_src_training___init___py" data-n="src/training/__init__.py">__init__.py <span class="c">· 0</span></a>
+<a href="#m_src_training_dpo_py" data-n="src/training/dpo.py">dpo.py <span class="c">· 1</span></a>
+<a href="#m_src_training_grpo_py" data-n="src/training/grpo.py">grpo.py <span class="c">· 3</span></a>
+<a href="#m_src_utils_py" data-n="src/utils.py">utils.py <span class="c">· 2</span></a>
+<div class="grp">tools</div>
+<a href="#m_tools_count_xors_py" data-n="tools/count_xors.py">count_xors.py <span class="c">· 3</span></a>
+<a href="#m_tools_wl_refine_py" data-n="tools/wl_refine.py">wl_refine.py <span class="c">· 17</span></a>
+<div class="grp">scripts</div>
+<a href="#m_scripts_ablate_policy_py" data-n="scripts/ablate_policy.py">ablate_policy.py <span class="c">· 0</span></a>
+<a href="#m_scripts_bench_iteration_py" data-n="scripts/bench_iteration.py">bench_iteration.py <span class="c">· 2</span></a>
+<a href="#m_scripts_bench_solver_input_py" data-n="scripts/bench_solver_input.py">bench_solver_input.py <span class="c">· 1</span></a>
+<a href="#m_scripts_check_pyg_pr_vs_rlaf_py" data-n="scripts/check_pyg_pr_vs_rlaf.py">check_pyg_pr_vs_rlaf.py <span class="c">· 2</span></a>
+<a href="#m_scripts_choose_alpha_py" data-n="scripts/choose_alpha.py">choose_alpha.py <span class="c">· 0</span></a>
+<a href="#m_scripts_dataset_ram_py" data-n="scripts/dataset_ram.py">dataset_ram.py <span class="c">· 2</span></a>
+<a href="#m_scripts_eval_baselines_py" data-n="scripts/eval_baselines.py">eval_baselines.py <span class="c">· 2</span></a>
+<a href="#m_scripts_gen_core_labels_py" data-n="scripts/gen_core_labels.py">gen_core_labels.py <span class="c">· 2</span></a>
+<a href="#m_scripts_mem_train_step_py" data-n="scripts/mem_train_step.py">mem_train_step.py <span class="c">· 1</span></a>
+<a href="#m_scripts_oracle_core_weights_py" data-n="scripts/oracle_core_weights.py">oracle_core_weights.py <span class="c">· 3</span></a>
+<a href="#m_scripts_printf_overhead_py" data-n="scripts/printf_overhead.py">printf_overhead.py <span class="c">· 2</span></a>
+<a href="#m_scripts_run_with_mem_py" data-n="scripts/run_with_mem.py">run_with_mem.py <span class="c">· 1</span></a>
+<a href="#m_scripts_time_glucose_py" data-n="scripts/time_glucose.py">time_glucose.py <span class="c">· 2</span></a>
+<div class="grp">tests</div>
+<a href="#m_tests_test_anf_py" data-n="tests/test_anf.py">test_anf.py <span class="c">· 6</span></a>
+<a href="#m_tests_test_layers_py" data-n="tests/test_layers.py">test_layers.py <span class="c">· 5</span></a>
+<a href="#m_tests_test_predict_py" data-n="tests/test_predict.py">test_predict.py <span class="c">· 4</span></a>
+</nav><main>
+<section class="mod" id="m_eval_harness_py" data-n="eval_harness.py find_cms core_config core_var_params config_name num_vars policy_var_params run_glucose _first _cms_count run_cms run_config summarize main ">
+<h2><code>eval_harness.py</code></h2>
+<div class="mdoc">Solver-only evaluation harness: scores RLAF policy checkpoints and baselines on a fixed CNF test set over several</div>
+<div class="meta">274 lines · 0 classes · 13 top-level functions</div>
+<div class="item"><div class="sig mono">def find_cms(arg: str | None) -&gt; str | None</div></div>
+<div class="item"><div class="sig mono">def core_config(config: str) -&gt; tuple[str, float]</div></div>
+<div class="item"><div class="sig mono">def core_var_params(config: str, files: list[str]) -&gt; list[np.ndarray]</div></div>
+<div class="item"><div class="sig mono">def config_name(config: str) -&gt; str</div></div>
+<div class="item"><div class="sig mono">def num_vars(path: str) -&gt; int</div></div>
+<div class="item"><div class="sig mono">def policy_var_params(ckpt: str, pattern: str, files: list[str]) -&gt; tuple[list[np.ndarray], list[float]]</div><div class="doc">Mode of the policy for each instance (batch size 1, CPU) and the GNN forward time per instance.</div></div>
+<div class="item"><div class="sig mono">def run_glucose(path: str, var_params: np.ndarray | None, seed: int, extra: list[str], timeout: float) -&gt; dict</div></div>
+<div class="item priv"><div class="sig mono">def _first(pattern: str, text: str) -&gt; float | None<span class="tag">private</span></div></div>
+<div class="item priv"><div class="sig mono">def _cms_count(pattern: str, text: str) -&gt; float | None<span class="tag">private</span></div><div class="doc">CryptoMiniSat prints some counts with a unit suffix, e.g. &#x27;propagations : 365K&#x27;.</div></div>
+<div class="item"><div class="sig mono">def run_cms(cms: str, path: str, seed: int, extra: list[str], timeout: float) -&gt; dict</div></div>
+<div class="item"><div class="sig mono">def run_config(config: str, pattern: str, files: list[str], seeds: list[int], workers: int, timeout: float, cms: str | None, out_csv: str) -&gt; None</div></div>
+<div class="item"><div class="sig mono">def summarize(out_dir: str) -&gt; str</div></div>
+<div class="item"><div class="sig mono">def main()</div></div>
+</section>
+<section class="mod" id="m_evaluate_base_solver_py" data-n="evaluate_base_solver.py solver_pool_fn compute_solver_stats print_solver_metrics main ">
+<h2><code>evaluate_base_solver.py</code></h2>
+<div class="meta">83 lines · 0 classes · 4 top-level functions</div>
+<div class="item"><div class="sig mono">def solver_pool_fn(args: tuple) -&gt; dict</div></div>
+<div class="item"><div class="sig mono">def compute_solver_stats(cnf_list: list[list[list[int]]], files: list[str], num_workers: int=8, **solver_params) -&gt; pd.DataFrame</div></div>
+<div class="item"><div class="sig mono">def print_solver_metrics(solver_stats: pd.DataFrame) -&gt; None</div></div>
+<div class="item"><div class="sig mono">def main(cfg: DictConfig)</div></div>
+</section>
+<section class="mod" id="m_evaluate_guided_solver_py" data-n="evaluate_guided_solver.py print_solver_metrics main ">
+<h2><code>evaluate_guided_solver.py</code></h2>
+<div class="meta">107 lines · 0 classes · 2 top-level functions</div>
+<div class="item"><div class="sig mono">def print_solver_metrics(solver_stats: pd.DataFrame) -&gt; None</div></div>
+<div class="item"><div class="sig mono">def main(cfg: DictConfig)</div></div>
+</section>
+<section class="mod" id="m_generate_data_py" data-n="generate_data.py  ">
+<h2><code>generate_data.py</code></h2>
+<div class="meta">17 lines · 0 classes · 0 top-level functions</div>
+</section>
+<section class="mod" id="m_setup_py" data-n="setup.py  ">
+<h2><code>setup.py</code></h2>
+<div class="meta">25 lines · 0 classes · 0 top-level functions</div>
+</section>
+<section class="mod" id="m_train_rlaf_py" data-n="train_rlaf.py log_solver_metrics save_model main ">
+<h2><code>train_rlaf.py</code></h2>
+<div class="meta">343 lines · 0 classes · 3 top-level functions</div>
+<div class="item"><div class="sig mono">def log_solver_metrics(solver_stats: pd.DataFrame, iteration: int, global_step: int, prefix: str=&#x27;train&#x27;, add_target_histogram: bool=False, target_stat: str=&#x27;decisions&#x27;) -&gt; None</div></div>
+<div class="item"><div class="sig mono">def save_model(model: GNN, cfg: DictConfig, checkpoint_name: str=&#x27;last&#x27;) -&gt; None</div></div>
+<div class="item"><div class="sig mono">def main(cfg: DictConfig)</div></div>
+</section>
+<section class="mod" id="m_train_supervised_py" data-n="train_supervised.py evaluate train save_model load_checkpoint main ">
+<h2><code>train_supervised.py</code></h2>
+<div class="meta">242 lines · 0 classes · 5 top-level functions</div>
+<div class="item"><div class="sig mono">def evaluate(model: GNN, loader: DataLoader, device: torch.device | str=&#x27;cpu&#x27;, split: str=&#x27;val&#x27;) -&gt; dict[str, float]</div></div>
+<div class="item"><div class="sig mono">def train(model: GNN, cfg: DictConfig, loader_train: DataLoader, loader_val: DataLoader, optim: torch.optim.Optimizer, sched: torch.optim.lr_scheduler.LRScheduler, epochs: int, global_step: int=0, device: torch.device | str=&#x27;cpu&#x27;, use_amp: bool=True) -&gt; int</div></div>
+<div class="item"><div class="sig mono">def save_model(model: GNN, cfg: DictConfig, checkpoint_name: str=&#x27;last&#x27;) -&gt; None</div></div>
+<div class="item"><div class="sig mono">def load_checkpoint(ckpt_path: str) -&gt; tuple[GNN, AddNodeFeatures]</div></div>
+<div class="item"><div class="sig mono">def main(cfg: DictConfig)</div></div>
+</section>
+<section class="mod" id="m_coretask_anf_py" data-n="coretask/anf.py _parse_var_desc parse_anf varinfo groupinfo anfinstance">
+<h2><code>coretask/anf.py</code></h2>
+<div class="mdoc">Recover the algebraic (ANF-level) structure of a Grain-of-Salt HiTag2 CNF from the comments the</div>
+<div class="meta">134 lines · 3 classes · 2 top-level functions</div>
+<div class="cls"><div class="cname"><code>class VarInfo</code></div>
+</div>
+<div class="cls"><div class="cname"><code>class GroupInfo</code></div>
+</div>
+<div class="cls"><div class="cname"><code>class AnfInstance</code></div>
+<div class="item"><div class="sig mono">def real_unknowns(self) -&gt; list[int]</div></div>
+</div>
+<div class="item priv"><div class="sig mono">def _parse_var_desc(var: int, desc: str) -&gt; VarInfo<span class="tag">private</span></div></div>
+<div class="item"><div class="sig mono">def parse_anf(path: str) -&gt; AnfInstance</div><div class="doc">Parse one Grain-of-Salt CNF into its algebraic structure. Raises ValueError if the file has no</div></div>
+</section>
+<section class="mod" id="m_coretask_data_py" data-n="coretask/data.py cnf_to_graph find_xors find_xor_constraints literal_laplacian_pe anf_structure load_instance _one_thread build_split ">
+<h2><code>coretask/data.py</code></h2>
+<div class="mdoc">Data for the UNSAT-core prediction task: CNF file -&gt; PyG HeteroData with labels and optional extras.</div>
+<div class="meta">216 lines · 0 classes · 8 top-level functions</div>
+<div class="item"><div class="sig mono">def cnf_to_graph(clauses: list[list[int]], num_var: int) -&gt; HeteroData</div><div class="doc">Literal-clause graph of a CNF (as RLAF&#x27;s cnf_to_pyg + AddNodeFeatures build it).</div></div>
+<div class="item"><div class="sig mono">def find_xors(clauses: list[list[int]]) -&gt; list[tuple[int, ...]]</div><div class="doc">Variable sets of XORs fully encoded in the CNF (from tools/count_xors.py).</div></div>
+<div class="item"><div class="sig mono">def find_xor_constraints(clauses: list[list[int]]) -&gt; list[tuple[tuple[int, ...], int]]</div><div class="doc">Return (variables, rhs) for every XOR  x1 ^ ... ^ xk = rhs  fully encoded by 2^(k-1) clauses.</div></div>
+<div class="item"><div class="sig mono">def literal_laplacian_pe(edge_index: torch.Tensor, num_lit: int, k: int=PE_DIM) -&gt; torch.Tensor</div><div class="doc">Eigenvectors of the normalized Laplacian of the literal graph, smallest non-trivial first.</div></div>
+<div class="item"><div class="sig mono">def anf_structure(path: str, num_var: int) -&gt; tuple[torch.Tensor, torch.Tensor, torch.Tensor]</div><div class="doc">Algebraic structure of one Grain-of-Salt CNF, from its comments (coretask/anf.parse_anf).</div></div>
+<div class="item"><div class="sig mono">def load_instance(path: str, with_pe: bool=True, with_xor: bool=True, with_anf: bool=False) -&gt; HeteroData | None</div><div class="doc">Build the graph for one CNF; None if its core is degenerate (fewer than MIN_CORE_VARS).</div></div>
+<div class="item priv"><div class="sig mono">def _one_thread() -&gt; None<span class="tag">private</span></div><div class="doc">Pool initializer: one BLAS thread per worker (without it the parallel eigendecompositions oversubscribe</div></div>
+<div class="item"><div class="sig mono">def build_split(pattern: str, cache_path: str, num: int=0, workers: int=8, with_pe: bool=True, with_xor: bool=True, with_anf: bool=False) -&gt; list[HeteroData]</div><div class="doc">Load (or build and cache) every graph matching `pattern`; `num` keeps the first N files.</div></div>
+</section>
+<section class="mod" id="m_coretask_layers_py" data-n="coretask/layers.py flip_lit_emb to_clauses to_literals mlp meanlayer ginlayer featureencoder">
+<h2><code>coretask/layers.py</code></h2>
+<div class="mdoc">Message-passing layers on the literal-clause graph, in plain PyG (no torch_sparse).</div>
+<div class="meta">102 lines · 3 classes · 4 top-level functions</div>
+<div class="cls"><div class="cname"><code>class MeanLayer(nn.Module)</code></div>
+<div class="item doc">RLAF&#x27;s layer: two half-steps, each a residual MLP update followed by LayerNorm.</div>
+<div class="item"><div class="sig mono">def __init__(self, channels: int, dropout: float=0.0)</div></div>
+<div class="item"><div class="sig mono">def forward(self, h_lit: Tensor, h_cls: Tensor, data: HeteroData) -&gt; tuple[Tensor, Tensor]</div></div>
+</div>
+<div class="cls"><div class="cname"><code>class GINLayer(nn.Module)</code></div>
+<div class="item doc">GIN-eps variant (Xu et al., ICLR 2019): SUM aggregation, and the node&#x27;s own state enters as (1 + eps) * h.</div>
+<div class="item"><div class="sig mono">def __init__(self, channels: int, dropout: float=0.0)</div></div>
+<div class="item"><div class="sig mono">def forward(self, h_lit: Tensor, h_cls: Tensor, data: HeteroData) -&gt; tuple[Tensor, Tensor]</div></div>
+</div>
+<div class="cls"><div class="cname"><code>class FeatureEncoder(nn.Module)</code></div>
+<div class="item doc">Input encoder (RLAF&#x27;s): Linear -&gt; SiLU -&gt; Linear -&gt; LayerNorm, from raw features to `channels`.</div>
+<div class="item"><div class="sig mono">def __init__(self, channels_in: int, channels_out: int, dropout: float=0.0)</div></div>
+<div class="item"><div class="sig mono">def forward(self, x: Tensor) -&gt; Tensor</div></div>
+</div>
+<div class="item"><div class="sig mono">def flip_lit_emb(h_lit: Tensor) -&gt; Tensor</div><div class="doc">Embedding of each literal&#x27;s negation: swap every (-x, +x) pair.</div></div>
+<div class="item"><div class="sig mono">def to_clauses(h_lit: Tensor, data: HeteroData, reduce: str) -&gt; Tensor</div><div class="doc">Aggregate literal embeddings into their clauses (mean or sum over each clause&#x27;s literals).</div></div>
+<div class="item"><div class="sig mono">def to_literals(h_cls: Tensor, data: HeteroData, reduce: str) -&gt; Tensor</div><div class="doc">Aggregate clause embeddings into their literals (mean or sum over the clauses containing each literal).</div></div>
+<div class="item"><div class="sig mono">def mlp(dim_in: int, channels: int, dropout: float) -&gt; nn.Sequential</div><div class="doc">2-layer SiLU MLP used for every update (RLAF&#x27;s U_cls / U_lit).</div></div>
+</section>
+<section class="mod" id="m_coretask_models_py" data-n="coretask/models.py  gpslayer xorlayer anflayer coregnn">
+<h2><code>coretask/models.py</code></h2>
+<div class="mdoc">Five GNNs for per-variable UNSAT-core prediction on the literal-clause graph. All share one interface:</div>
+<div class="meta">170 lines · 4 classes · 0 top-level functions</div>
+<div class="cls"><div class="cname"><code>class GPSLayer(nn.Module)</code></div>
+<div class="item doc">Local message passing (RLAF&#x27;s mean layer) followed by global self-attention among each formula&#x27;s literals.</div>
+<div class="item"><div class="sig mono">def __init__(self, channels: int, heads: int=4, dropout: float=0.0)</div></div>
+<div class="item"><div class="sig mono">def forward(self, h_lit: Tensor, h_cls: Tensor, data: HeteroData) -&gt; tuple[Tensor, Tensor]</div></div>
+</div>
+<div class="cls"><div class="cname"><code>class XORLayer(nn.Module)</code></div>
+<div class="item doc">RLAF&#x27;s mean layer on the CNF graph, then literal &lt;-&gt; XOR-node messages through a HeteroConv.</div>
+<div class="item"><div class="sig mono">def __init__(self, channels: int, dropout: float=0.0)</div></div>
+<div class="item"><div class="sig mono">def forward(self, h_lit, h_cls, h_xor, data: HeteroData)</div></div>
+</div>
+<div class="cls"><div class="cname"><code>class ANFLayer(nn.Module)</code></div>
+<div class="item doc">RLAF&#x27;s mean layer on the CNF graph, then literal &lt;-&gt; equation-node messages through a HeteroConv.</div>
+<div class="item"><div class="sig mono">def __init__(self, channels: int, dropout: float=0.0)</div></div>
+<div class="item"><div class="sig mono">def forward(self, h_lit, h_cls, h_eqn, data: HeteroData)</div></div>
+</div>
+<div class="cls"><div class="cname"><code>class CoreGNN(nn.Module)</code></div>
+<div class="item doc">Encoder -&gt; `num_layers` message-passing layers of the chosen kind -&gt; per-variable logit.</div>
+<div class="item"><div class="sig mono">def __init__(self, kind: str, channels: int=256, num_layers: int=10, dropout: float=0.0)</div></div>
+<div class="item"><div class="sig mono">def lit_features(self, data: HeteroData) -&gt; Tensor</div><div class="doc">Log-degree, plus Laplacian PE (gps, random sign flip per eigenvector while training) or noise (rni).</div></div>
+<div class="item"><div class="sig mono">def forward(self, data: HeteroData) -&gt; Tensor</div></div>
+</div>
+</section>
+<section class="mod" id="m_coretask_predict_py" data-n="coretask/predict.py predict main ">
+<h2><code>coretask/predict.py</code></h2>
+<div class="mdoc">Core probabilities from trained models for any CNF set, for the solver evaluation (eval_harness.py core=...).</div>
+<div class="meta">89 lines · 0 classes · 2 top-level functions</div>
+<div class="item"><div class="sig mono">def predict(model: CoreGNN, loader: DataLoader, device: str) -&gt; tuple[dict[str, np.ndarray], dict | None]</div><div class="doc">Per-file probabilities, and AUROC / AP over all variables when the graphs carry labels.</div></div>
+<div class="item"><div class="sig mono">def main() -&gt; None</div></div>
+</section>
+<section class="mod" id="m_coretask_train_py" data-n="coretask/train.py seed_everything evaluate main ">
+<h2><code>coretask/train.py</code></h2>
+<div class="mdoc">Train one model on UNSAT-core prediction and report AUROC / average precision.</div>
+<div class="meta">174 lines · 0 classes · 3 top-level functions</div>
+<div class="item"><div class="sig mono">def seed_everything(seed: int) -&gt; None</div></div>
+<div class="item"><div class="sig mono">def evaluate(model: CoreGNN, loader: DataLoader, device: str) -&gt; tuple[dict, list[tuple[str, np.ndarray]]]</div><div class="doc">Loss, AUROC and AP over all variables of all formulas, plus per-formula probabilities.</div></div>
+<div class="item"><div class="sig mono">def main() -&gt; None</div></div>
+</section>
+<section class="mod" id="m_src___init___py" data-n="src/__init__.py  ">
+<h2><code>src/__init__.py</code></h2>
+<div class="meta">1 lines · 0 classes · 0 top-level functions</div>
+</section>
+<section class="mod" id="m_src_datasets___init___py" data-n="src/datasets/__init__.py  ">
+<h2><code>src/datasets/__init__.py</code></h2>
+<div class="meta">1 lines · 0 classes · 0 top-level functions</div>
+</section>
+<section class="mod" id="m_src_datasets_generate_balanced_py" data-n="src/datasets/generate_balanced.py  balancedgenerator">
+<h2><code>src/datasets/generate_balanced.py</code></h2>
+<div class="meta">59 lines · 1 classes · 0 top-level functions</div>
+<div class="cls"><div class="cname"><code>class BalancedGenerator</code></div>
+<div class="item"><div class="sig mono">def __init__(self, target_num: int=1000, data_dir: str=&#x27;data/subgraph&#x27;, num_workers: int=8, seed: int=1729)</div></div>
+<div class="item priv"><div class="sig mono">def _generate(self) -&gt; tuple[CNF | None, CNF | None]<span class="tag">private</span></div></div>
+<div class="item"><div class="sig mono">def generate_and_write(self, idx: int) -&gt; None</div></div>
+<div class="item"><div class="sig mono">def generate_all(self) -&gt; None</div></div>
+</div>
+</section>
+<section class="mod" id="m_src_datasets_generate_col_py" data-n="src/datasets/generate_col.py  balancedcoloringgenerator random3colgenerator">
+<h2><code>src/datasets/generate_col.py</code></h2>
+<div class="meta">95 lines · 2 classes · 0 top-level functions</div>
+<div class="cls"><div class="cname"><code>class BalancedColoringGenerator(BalancedGenerator)</code></div>
+<div class="item"><div class="sig mono">def __init__(self, num_nodes: int | tuple[int, int]=50, target_num: int=1000, data_dir: str=&#x27;data/coloring&#x27;, num_workers: int=8, seed: int=0)</div></div>
+<div class="item priv"><div class="sig mono">def _sample_formula(self)<span class="tag">private</span></div></div>
+<div class="item priv"><div class="sig mono">def _generate(self) -&gt; tuple[CNF, CNF]<span class="tag">private</span></div></div>
+</div>
+<div class="cls"><div class="cname"><code>class Random3ColGenerator</code></div>
+<div class="item"><div class="sig mono">def __init__(self, num_nodes: int | tuple[int, int]=50, target_num: int=1000, data_dir: str=&#x27;data/coloring&#x27;, seed: int=1729)</div></div>
+<div class="item priv"><div class="sig mono">def _sample_formula(self)<span class="tag">private</span></div></div>
+<div class="item"><div class="sig mono">def generate_all(self)</div></div>
+</div>
+</section>
+<section class="mod" id="m_src_datasets_generate_ksat_py" data-n="src/datasets/generate_ksat.py  balanced3satgenerator random3satgenerator">
+<h2><code>src/datasets/generate_ksat.py</code></h2>
+<div class="meta">100 lines · 2 classes · 0 top-level functions</div>
+<div class="cls"><div class="cname"><code>class Balanced3SATGenerator(BalancedGenerator)</code></div>
+<div class="item"><div class="sig mono">def __init__(self, num_var: int | tuple[int, int]=50, target_num: int=1000, data_dir: str=&#x27;data/3sat&#x27;, num_workers: int=8, seed: int=1729)</div></div>
+<div class="item priv"><div class="sig mono">def _sample_formula(self)<span class="tag">private</span></div></div>
+<div class="item priv"><div class="sig mono">def _generate(self) -&gt; tuple[CNF, CNF]<span class="tag">private</span></div></div>
+</div>
+<div class="cls"><div class="cname"><code>class Random3SATGenerator</code></div>
+<div class="item"><div class="sig mono">def __init__(self, num_var: int | tuple[int, int]=50, target_num: int=1000, data_dir: str=&#x27;data/3sat&#x27;, epsilon: float=0.2, seed: int=1729)</div></div>
+<div class="item priv"><div class="sig mono">def _sample_formula(self)<span class="tag">private</span></div></div>
+<div class="item"><div class="sig mono">def generate_all(self)</div></div>
+</div>
+</section>
+<section class="mod" id="m_src_model___init___py" data-n="src/model/__init__.py  ">
+<h2><code>src/model/__init__.py</code></h2>
+<div class="meta">1 lines · 0 classes · 0 top-level functions</div>
+</section>
+<section class="mod" id="m_src_model_model_py" data-n="src/model/model.py init_model load_checkpoint gnn">
+<h2><code>src/model/model.py</code></h2>
+<div class="meta">122 lines · 1 classes · 2 top-level functions</div>
+<div class="cls"><div class="cname"><code>class GNN(nn.Module)</code></div>
+<div class="item"><div class="sig mono">def __init__(self, channels: int, feat_dim: int, num_layers: int, out_dim: int=2, aggr: str | list[str]=&#x27;mean&#x27;, feature_encoder: str=&#x27;mlp&#x27;, dropout: float=0.0, var_output: bool=True)</div><div class="doc">A message-passing Graph Neural Network</div></div>
+<div class="item"><div class="sig mono">def forward(self, data: HeteroData) -&gt; Tensor</div></div>
+</div>
+<div class="item"><div class="sig mono">def init_model(cfg: DictConfig, transform: AddNodeFeatures, **model_kwargs) -&gt; GNN</div></div>
+<div class="item"><div class="sig mono">def load_checkpoint(ckpt_path: str, **model_kwargs) -&gt; tuple[GNN, AddNodeFeatures, DictConfig]</div></div>
+</section>
+<section class="mod" id="m_src_model_modules_py" data-n="src/model/modules.py flip_lit_emb aggregate cached_adjacency gnnlayer ginlayer sinusoidalnumericalencoder featureencoder">
+<h2><code>src/model/modules.py</code></h2>
+<div class="meta">192 lines · 4 classes · 3 top-level functions</div>
+<div class="cls"><div class="cname"><code>class GNNLayer(nn.Module)</code></div>
+<div class="item"><div class="sig mono">def __init__(self, channels: int, aggr: str | list[str], dropout: float=0.0)</div></div>
+<div class="item"><div class="sig mono">def forward(self, h_lit, h_cls, data: HeteroData) -&gt; tuple[Tensor, Tensor]</div><div class="doc">:param h_lit:</div></div>
+</div>
+<div class="cls"><div class="cname"><code>class GINLayer(nn.Module)</code></div>
+<div class="item doc">GIN variant of GNNLayer (Xu et al., ICLR 2019, GIN-eps), selected with `model.aggr=gin`.</div>
+<div class="item"><div class="sig mono">def __init__(self, channels: int, dropout: float=0.0)</div></div>
+<div class="item"><div class="sig mono">def forward(self, h_lit, h_cls, data: HeteroData) -&gt; tuple[Tensor, Tensor]</div></div>
+</div>
+<div class="cls"><div class="cname"><code>class SinusoidalNumericalEncoder(nn.Module)</code></div>
+<div class="item"><div class="sig mono">def __init__(self, channels_in: int, channels_out: int, gamma: float=1.0, dropout: float=0.0)</div></div>
+<div class="item"><div class="sig mono">def forward(self, x: Tensor) -&gt; Tensor</div></div>
+</div>
+<div class="cls"><div class="cname"><code>class FeatureEncoder(nn.Module)</code></div>
+<div class="item"><div class="sig mono">def __init__(self, channels_in: int, channels_out: int, dropout: float=0.0)</div></div>
+<div class="item"><div class="sig mono">def forward(self, x: Tensor) -&gt; Tensor</div></div>
+</div>
+<div class="item"><div class="sig mono">def flip_lit_emb(x_lit: Tensor) -&gt; Tensor</div></div>
+<div class="item"><div class="sig mono">def aggregate(adj: SparseTensor, x: Tensor, aggr: str | list[str])</div></div>
+<div class="item"><div class="sig mono">def cached_adjacency(data: HeteroData) -&gt; tuple[SparseTensor, SparseTensor]</div><div class="doc">Clause -&gt; literal and literal -&gt; clause adjacency as SparseTensors (memory-efficient aggregation).</div></div>
+</section>
+<section class="mod" id="m_src_policy___init___py" data-n="src/policy/__init__.py  ">
+<h2><code>src/policy/__init__.py</code></h2>
+<div class="meta">1 lines · 0 classes · 0 top-level functions</div>
+</section>
+<section class="mod" id="m_src_policy_evaluate_py" data-n="src/policy/evaluate.py _timer_start _timer_stop sample_var_params var_params_from_target_prediction solver_pool_fn compute_solver_stats ">
+<h2><code>src/policy/evaluate.py</code></h2>
+<div class="meta">239 lines · 0 classes · 6 top-level functions</div>
+<div class="item priv"><div class="sig mono">def _timer_start()<span class="tag">private</span></div></div>
+<div class="item priv"><div class="sig mono">def _timer_stop(timer) -&gt; float<span class="tag">private</span></div></div>
+<div class="item"><div class="sig mono">def sample_var_params(model: torch.nn.Module, loader: DataLoader, num_samples: int, max_num_batches: int=-1, device: torch.device | str=&#x27;cpu&#x27;, use_mode: bool=False, scale_sigma: float=0.1, add_timing: bool=False) -&gt; list[HeteroData]</div><div class="doc">Sample variable parameterizations with a given model and attach them to the PyG graphs.</div></div>
+<div class="item"><div class="sig mono">def var_params_from_target_prediction(model: GNN, loader: DataLoader, target: Literal[&#x27;backbone&#x27;, &#x27;core&#x27;], device: torch.device | str=&#x27;cpu&#x27;, pred_scale: float=1.0, add_timing: bool=False) -&gt; list[HeteroData]</div><div class="doc">Map supervised literal predictions to variable parameterizations as described in the paper.</div></div>
+<div class="item"><div class="sig mono">def solver_pool_fn(args: tuple) -&gt; dict</div></div>
+<div class="item"><div class="sig mono">def compute_solver_stats(dataset: DimacsCNFDataset, data_list: list[HeteroData], num_workers: int=8, pass_paths: bool=True, **solver_params) -&gt; pd.DataFrame</div><div class="doc">Run sat solver and collect runtime statistics for a set of CNFs.</div></div>
+</section>
+<section class="mod" id="m_src_policy_policy_py" data-n="src/policy/policy.py distributions sample mode log_prob kl_div entropy ">
+<h2><code>src/policy/policy.py</code></h2>
+<div class="meta">80 lines · 0 classes · 6 top-level functions</div>
+<div class="item"><div class="sig mono">def distributions(y_var: Tensor, scale_sigma: float=0.1) -&gt; tuple[Distribution, Distribution]</div></div>
+<div class="item"><div class="sig mono">def sample(y_var: Tensor, num_samples: int=1, scale_sigma: float=0.1) -&gt; Tensor</div></div>
+<div class="item"><div class="sig mono">def mode(y_var: Tensor, scale_sigma: float=0.1) -&gt; Tensor</div></div>
+<div class="item"><div class="sig mono">def log_prob(y_var: Tensor, var_params: Tensor, var_batch: Tensor | None=None, scale_sigma: float=0.1) -&gt; Tensor</div></div>
+<div class="item"><div class="sig mono">def kl_div(y_var: Tensor, y_lit_ref: Tensor, var_batch: Tensor | None=None, scale_sigma: float=0.1) -&gt; Tensor</div></div>
+<div class="item"><div class="sig mono">def entropy(y_var: Tensor, var_batch: Tensor | None=None, scale_sigma: float=0.1) -&gt; Tensor</div></div>
+</section>
+<section class="mod" id="m_src_profiling_py" data-n="src/profiling.py  resourcemonitor runprofiler">
+<h2><code>src/profiling.py</code></h2>
+<div class="mdoc">Per-phase wall times, peak RAM and peak GPU memory for train_rlaf.py.</div>
+<div class="meta">149 lines · 2 classes · 0 top-level functions</div>
+<div class="cls"><div class="cname"><code>class ResourceMonitor</code></div>
+<div class="item doc">Samples RSS of this process and of its whole process tree (solver workers, solver subprocesses).</div>
+<div class="item"><div class="sig mono">def __init__(self, interval: float=0.5)</div></div>
+<div class="item priv"><div class="sig mono">def _sample(self) -&gt; None<span class="tag">private</span></div></div>
+<div class="item priv"><div class="sig mono">def _run(self) -&gt; None<span class="tag">private</span></div></div>
+<div class="item"><div class="sig mono">def reset_peaks(self) -&gt; tuple[float, float]</div><div class="doc">Returns the peaks since the last reset in GB, and resets them.</div></div>
+<div class="item"><div class="sig mono">def stop(self) -&gt; None</div></div>
+</div>
+<div class="cls"><div class="cname"><code>class RunProfiler</code></div>
+<div class="item"><div class="sig mono">def __init__(self, model_dir: str, iterations: int, val_interval: int, full_run_iterations: int=2000, keep_csv: bool=False)</div></div>
+<div class="item"><div class="sig mono">def mark(self, name: str) -&gt; None</div><div class="doc">Charges the time since the previous mark (or the start of the iteration) to phase `name`.</div></div>
+<div class="item"><div class="sig mono">def start_iteration(self) -&gt; None</div></div>
+<div class="item"><div class="sig mono">def end_iteration(self, iteration: int, num_solver_calls: int) -&gt; dict</div></div>
+<div class="item"><div class="sig mono">def finish(self) -&gt; dict</div></div>
+</div>
+</section>
+<section class="mod" id="m_src_solving___init___py" data-n="src/solving/__init__.py  ">
+<h2><code>src/solving/__init__.py</code></h2>
+<div class="meta">1 lines · 0 classes · 0 top-level functions</div>
+</section>
+<section class="mod" id="m_src_solving_backbone_py" data-n="src/solving/backbone.py get_backbone_lits save_backbone precompute_all_backbones ">
+<h2><code>src/solving/backbone.py</code></h2>
+<div class="meta">74 lines · 0 classes · 3 top-level functions</div>
+<div class="item"><div class="sig mono">def get_backbone_lits(file: str, as_array: bool=False, cache: bool=False) -&gt; list[int] | np.ndarray</div></div>
+<div class="item"><div class="sig mono">def save_backbone(file: str, save_dir: str)</div></div>
+<div class="item"><div class="sig mono">def precompute_all_backbones(dimacs_dir: str, num_workers: int=8)</div></div>
+</section>
+<section class="mod" id="m_src_solving_core_py" data-n="src/solving/core.py extract_num_variables get_core_vars ">
+<h2><code>src/solving/core.py</code></h2>
+<div class="meta">84 lines · 0 classes · 2 top-level functions</div>
+<div class="item"><div class="sig mono">def extract_num_variables(cnf_file_path)</div></div>
+<div class="item"><div class="sig mono">def get_core_vars(cnf_filepath: str, cache: bool=False, keep_aux_files: bool=False)</div></div>
+</section>
+<section class="mod" id="m_src_solving_solver_py" data-n="src/solving/solver.py stdout_to_results_dict weight_line dimacs_from_file cnf_to_dimacs solve_cnf solve_cnf_file solve_dimacs ">
+<h2><code>src/solving/solver.py</code></h2>
+<div class="meta">178 lines · 0 classes · 7 top-level functions</div>
+<div class="item"><div class="sig mono">def stdout_to_results_dict(stdout: str) -&gt; dict[str, Any]</div><div class="doc">Parse a string of solver outputs into a results dictionary</div></div>
+<div class="item"><div class="sig mono">def weight_line(var_params: np.ndarray) -&gt; str</div><div class="doc">The &#x27;c weight&#x27; comment line from which the guided solvers read polarities (sign) and weights.</div></div>
+<div class="item"><div class="sig mono">def dimacs_from_file(path: str, var_params: np.ndarray | None=None) -&gt; bytes</div><div class="doc">Solver input for a DIMACS file on disk, without parsing its clauses in Python: the file itself, with the</div></div>
+<div class="item"><div class="sig mono">def cnf_to_dimacs(f: list[list[int]], var_params: np.ndarray | None=None) -&gt; str</div><div class="doc">:param f: CNF formula formatted as a list of lists of signed integers. Each integer is one literal.</div></div>
+<div class="item"><div class="sig mono">def solve_cnf(f: list[list[int]], var_params: np.ndarray | None=None, seed: int | None=1, solver: str=&#x27;glucose&#x27;, **params) -&gt; dict[str, Any]</div><div class="doc">Solves a given CNF formula with a specified solver. With weights and polarities are provided then the guided version of the solver is used.</div></div>
+<div class="item"><div class="sig mono">def solve_cnf_file(path: str, var_params: np.ndarray | None=None, seed: int | None=1, solver: str=&#x27;glucose&#x27;, **params) -&gt; dict[str, Any]</div><div class="doc">Same as solve_cnf, but for a DIMACS file on disk. Workers given a path read the file themselves, which avoids</div></div>
+<div class="item"><div class="sig mono">def solve_dimacs(dimacs: bytes, guided: bool, seed: int | None=1, solver: str=&#x27;glucose&#x27;, **params) -&gt; dict[str, Any]</div><div class="doc">Runs a solver on DIMACS input (with a &#x27;c weight&#x27; line if `guided`) and parses its statistics.</div></div>
+</section>
+<section class="mod" id="m_src_training___init___py" data-n="src/training/__init__.py  ">
+<h2><code>src/training/__init__.py</code></h2>
+<div class="meta">1 lines · 0 classes · 0 top-level functions</div>
+</section>
+<section class="mod" id="m_src_training_dpo_py" data-n="src/training/dpo.py train_dpo ">
+<h2><code>src/training/dpo.py</code></h2>
+<div class="meta">101 lines · 0 classes · 1 top-level functions</div>
+<div class="item"><div class="sig mono">def train_dpo(model: GNN, loader: DataLoader, optim: torch.optim.Optimizer, sched: torch.optim.lr_scheduler.LRScheduler, steps: int, beta: float=1.0, kl_penalty: float=1.0, global_step: int=0, scale_sigma: float=0.1, device: torch.device | str=&#x27;cpu&#x27;, use_amp: bool=True) -&gt; int</div></div>
+</section>
+<section class="mod" id="m_src_training_grpo_py" data-n="src/training/grpo.py get_grpo_advantage objective train_grpo ">
+<h2><code>src/training/grpo.py</code></h2>
+<div class="meta">138 lines · 0 classes · 3 top-level functions</div>
+<div class="item"><div class="sig mono">def get_grpo_advantage(solver_stats: pd.DataFrame, target_stat: str=&#x27;decisions&#x27;) -&gt; np.ndarray</div></div>
+<div class="item"><div class="sig mono">def objective(log_prob: Tensor, log_prob_ref: Tensor, advantage: Tensor, clip_ratio: float=0.2) -&gt; tuple[Tensor, Tensor]</div></div>
+<div class="item"><div class="sig mono">def train_grpo(model: GNN, loader: DataLoader, optim: torch.optim.Optimizer, sched: torch.optim.lr_scheduler.LRScheduler, steps: int, clip_ratio: float=0.2, kl_penalty: float=1.0, global_step: int=0, scale_sigma: float=0.1, device: torch.device | str=&#x27;cpu&#x27;, use_amp: bool=True) -&gt; int</div></div>
+</section>
+<section class="mod" id="m_src_utils_py" data-n="src/utils.py drop_zeros_and_force_ones row_deg_coo ">
+<h2><code>src/utils.py</code></h2>
+<div class="meta">20 lines · 0 classes · 2 top-level functions</div>
+<div class="item"><div class="sig mono">def drop_zeros_and_force_ones(mat: Tensor) -&gt; Tensor</div></div>
+<div class="item"><div class="sig mono">def row_deg_coo(mat: Tensor) -&gt; Tensor</div></div>
+</section>
+<section class="mod" id="m_tools_count_xors_py" data-n="tools/count_xors.py find_xors cms_xors main ">
+<h2><code>tools/count_xors.py</code></h2>
+<div class="mdoc">Count XOR constraints that are directly encoded in CNF files.</div>
+<div class="meta">82 lines · 0 classes · 3 top-level functions</div>
+<div class="item"><div class="sig mono">def find_xors(clauses: list[list[int]]) -&gt; list[tuple[int, ...]]</div><div class="doc">Returns the variable set of every completely encoded XOR (each one covers 2^(k-1) clauses).</div></div>
+<div class="item"><div class="sig mono">def cms_xors(cms: str, path: str) -&gt; tuple[int, float] | None</div></div>
+<div class="item"><div class="sig mono">def main()</div></div>
+</section>
+<section class="mod" id="m_tools_wl_refine_py" data-n="tools/wl_refine.py load relabel neighbours var_colours refine tied_share same_partition tied_beyond describe example compare print_compare avg orbit_share main lcg refinement">
+<h2><code>tools/wl_refine.py</code></h2>
+<div class="mdoc">Colour refinement on the literal-clause graph (LCG) of CNF formulas: standard 1-WL, and a variant that mirrors</div>
+<div class="meta">281 lines · 2 classes · 15 top-level functions</div>
+<div class="cls"><div class="cname"><code>class LCG</code></div>
+</div>
+<div class="cls"><div class="cname"><code>class Refinement</code></div>
+<div class="item"><div class="sig mono">def var_col(self, layers: int | None=None) -&gt; list</div></div>
+</div>
+<div class="item"><div class="sig mono">def load(path: str) -&gt; LCG</div></div>
+<div class="item"><div class="sig mono">def relabel(signatures)</div></div>
+<div class="item"><div class="sig mono">def neighbours(colours: list, mode: str) -&gt; tuple</div><div class="doc">What the aggregation can see of the neighbour colours: the multiset (sum, 1-WL) or the proportions (mean:</div></div>
+<div class="item"><div class="sig mono">def var_colours(lit_col: list, n: int) -&gt; list</div></div>
+<div class="item"><div class="sig mono">def refine(g: LCG, mode: str=&#x27;wl&#x27;, init: str=&#x27;type&#x27;) -&gt; Refinement</div></div>
+<div class="item"><div class="sig mono">def tied_share(var_col: list, relevant: list | None=None) -&gt; float</div><div class="doc">Share of variables (or of the relevant ones) whose colour class holds another variable.</div></div>
+<div class="item"><div class="sig mono">def same_partition(a: list, b: list) -&gt; bool</div></div>
+<div class="item"><div class="sig mono">def tied_beyond(ref: list, var_col: list, relevant: list) -&gt; list</div><div class="doc">Relevant variables whose colour class also holds a variable that the reference (1-WL) separates from them.</div></div>
+<div class="item"><div class="sig mono">def describe(g: LCG, v: int) -&gt; str</div></div>
+<div class="item"><div class="sig mono">def example(g: LCG, ref: Refinement, res: Refinement, beyond: list)</div><div class="doc">The smallest pair (by literal degrees) that `res` ties but 1-WL separates, and the 1-WL round that splits it.</div></div>
+<div class="item"><div class="sig mono">def compare(path: str) -&gt; dict</div></div>
+<div class="item"><div class="sig mono">def print_compare(rows: list, summary: bool)</div></div>
+<div class="item"><div class="sig mono">def avg(rs: list, key: str) -&gt; float</div></div>
+<div class="item"><div class="sig mono">def orbit_share(path)</div><div class="doc">Share of variables whose positive literal shares an automorphism orbit (nauty) with another</div></div>
+<div class="item"><div class="sig mono">def main()</div></div>
+</section>
+<section class="mod" id="m_scripts_ablate_policy_py" data-n="scripts/ablate_policy.py  ">
+<h2><code>scripts/ablate_policy.py</code></h2>
+<div class="mdoc">Split a checkpoint&#x27;s mode policy into its polarity part and its weight part (plus the same split for</div>
+<div class="meta">39 lines · 0 classes · 0 top-level functions</div>
+</section>
+<section class="mod" id="m_scripts_bench_iteration_py" data-n="scripts/bench_iteration.py rss_gb main ">
+<h2><code>scripts/bench_iteration.py</code></h2>
+<div class="mdoc">Benchmark the non-GNN-training parts of one GRPO iteration at the paper&#x27;s scale (N=100, M=40),</div>
+<div class="meta">71 lines · 0 classes · 2 top-level functions</div>
+<div class="item"><div class="sig mono">def rss_gb()</div></div>
+<div class="item"><div class="sig mono">def main()</div></div>
+</section>
+<section class="mod" id="m_scripts_bench_solver_input_py" data-n="scripts/bench_solver_input.py main ">
+<h2><code>scripts/bench_solver_input.py</code></h2>
+<div class="mdoc">Solver-phase throughput of one GRPO iteration at the paper&#x27;s scale (N=100 instances x M=40 samples = 4000 guided</div>
+<div class="meta">77 lines · 0 classes · 1 top-level functions</div>
+<div class="item"><div class="sig mono">def main()</div></div>
+</section>
+<section class="mod" id="m_scripts_check_pyg_pr_vs_rlaf_py" data-n="scripts/check_pyg_pr_vs_rlaf.py load_module main ">
+<h2><code>scripts/check_pyg_pr_vs_rlaf.py</code></h2>
+<div class="mdoc">Check that the PyG contrib PR reproduces RLAF&#x27;s original GNN layer.</div>
+<div class="meta">93 lines · 0 classes · 2 top-level functions</div>
+<div class="item"><div class="sig mono">def load_module(name: str, path: str)</div></div>
+<div class="item"><div class="sig mono">def main() -&gt; None</div></div>
+</section>
+<section class="mod" id="m_scripts_choose_alpha_py" data-n="scripts/choose_alpha.py  ">
+<h2><code>scripts/choose_alpha.py</code></h2>
+<div class="mdoc">Pick the core-weight scale alpha on validation: the alpha with the lowest mean decisions / plain, averaged</div>
+<div class="meta">34 lines · 0 classes · 0 top-level functions</div>
+</section>
+<section class="mod" id="m_scripts_dataset_ram_py" data-n="scripts/dataset_ram.py measure main ">
+<h2><code>scripts/dataset_ram.py</code></h2>
+<div class="mdoc">RSS per CNF of RLAF&#x27;s DimacsCNFDataset with and without the pysat clause lists (keep_clauses=True is the</div>
+<div class="meta">55 lines · 0 classes · 2 top-level functions</div>
+<div class="item"><div class="sig mono">def measure(pattern: str, num: int, keep: bool)</div></div>
+<div class="item"><div class="sig mono">def main()</div></div>
+</section>
+<section class="mod" id="m_scripts_eval_baselines_py" data-n="scripts/eval_baselines.py run main ">
+<h2><code>scripts/eval_baselines.py</code></h2>
+<div class="mdoc">Solver-only baselines on a CNF set, called exactly as RLAF calls the solvers (src/solving/solver.py).</div>
+<div class="meta">67 lines · 0 classes · 2 top-level functions</div>
+<div class="item"><div class="sig mono">def run(clauses, var_params)</div></div>
+<div class="item"><div class="sig mono">def main()</div></div>
+</section>
+<section class="mod" id="m_scripts_gen_core_labels_py" data-n="scripts/gen_core_labels.py label main ">
+<h2><code>scripts/gen_core_labels.py</code></h2>
+<div class="mdoc">Compute UNSAT-core variable labels (CaDiCaL proof -&gt; drat-trim core) for CNF files, in parallel.</div>
+<div class="meta">48 lines · 0 classes · 2 top-level functions</div>
+<div class="item"><div class="sig mono">def label(path: str) -&gt; dict</div><div class="doc">Label one CNF; return its core statistics (or the error).</div></div>
+<div class="item"><div class="sig mono">def main()</div></div>
+</section>
+<section class="mod" id="m_scripts_mem_train_step_py" data-n="scripts/mem_train_step.py main ">
+<h2><code>scripts/mem_train_step.py</code></h2>
+<div class="mdoc">Peak memory of one GRPO training step&#x27;s GNN forward + backward on a batch of 20 paper-scale CRYPTO(22) graphs</div>
+<div class="meta">73 lines · 0 classes · 1 top-level functions</div>
+<div class="item"><div class="sig mono">def main()</div></div>
+</section>
+<section class="mod" id="m_scripts_oracle_core_weights_py" data-n="scripts/oracle_core_weights.py configs run_file main ">
+<h2><code>scripts/oracle_core_weights.py</code></h2>
+<div class="mdoc">Upper-bound check for the supervised track: guide Glucose with the TRUE UNSAT-core labels.</div>
+<div class="meta">72 lines · 0 classes · 3 top-level functions</div>
+<div class="item"><div class="sig mono">def configs(core: np.ndarray, n: int)</div><div class="doc">Yield (name, var_params) pairs; var_params columns are [polarity, weight].</div></div>
+<div class="item"><div class="sig mono">def run_file(path: str) -&gt; list[dict]</div><div class="doc">Run every configuration on one CNF and return one row per run.</div></div>
+<div class="item"><div class="sig mono">def main()</div></div>
+</section>
+<section class="mod" id="m_scripts_printf_overhead_py" data-n="scripts/printf_overhead.py call main ">
+<h2><code>scripts/printf_overhead.py</code></h2>
+<div class="mdoc">Per-call cost of the guided Glucose with vs without the leftover `printf(&quot;%f</div>
+<div class="meta">63 lines · 0 classes · 2 top-level functions</div>
+<div class="item"><div class="sig mono">def call(clauses, vp, weighted_bin)</div></div>
+<div class="item"><div class="sig mono">def main()</div></div>
+</section>
+<section class="mod" id="m_scripts_run_with_mem_py" data-n="scripts/run_with_mem.py main ">
+<h2><code>scripts/run_with_mem.py</code></h2>
+<div class="mdoc">Run a command and report wall time plus peak RSS of the main process and of the whole</div>
+<div class="meta">45 lines · 0 classes · 1 top-level functions</div>
+<div class="item"><div class="sig mono">def main()</div></div>
+</section>
+<section class="mod" id="m_scripts_time_glucose_py" data-n="scripts/time_glucose.py one_call main ">
+<h2><code>scripts/time_glucose.py</code></h2>
+<div class="mdoc">Time plain (and randomly-weighted) Glucose calls exactly the way RLAF makes them.</div>
+<div class="meta">70 lines · 0 classes · 2 top-level functions</div>
+<div class="item"><div class="sig mono">def one_call(clauses, nv, weighted, seed)</div></div>
+<div class="item"><div class="sig mono">def main()</div></div>
+</section>
+<section class="mod" id="m_tests_test_anf_py" data-n="tests/test_anf.py _a_cnf test_var_desc_kinds test_parse_real_instance_matches_header test_clauses_group_consistently test_lincomb_and_xorcut_factors_are_state_bits test_anf_graph_and_forward ">
+<h2><code>tests/test_anf.py</code></h2>
+<div class="mdoc">Parse the algebraic structure out of a real Grain-of-Salt HiTag2 CNF and check it against the counts</div>
+<div class="meta">93 lines · 0 classes · 6 top-level functions</div>
+<div class="item priv"><div class="sig mono">def _a_cnf() -&gt; str<span class="tag">private</span></div></div>
+<div class="item"><div class="sig mono">def test_var_desc_kinds()</div></div>
+<div class="item"><div class="sig mono">def test_parse_real_instance_matches_header()</div></div>
+<div class="item"><div class="sig mono">def test_clauses_group_consistently()</div></div>
+<div class="item"><div class="sig mono">def test_lincomb_and_xorcut_factors_are_state_bits()</div></div>
+<div class="item"><div class="sig mono">def test_anf_graph_and_forward()</div><div class="doc">The ANF graph attaches to the literal-clause graph, and the anf model runs on a batch of two.</div></div>
+</section>
+<section class="mod" id="m_tests_test_layers_py" data-n="tests/test_layers.py instances rlaf_graph test_graph_matches_rlaf test_xor_detection_matches test_layer_matches_rlaf ">
+<h2><code>tests/test_layers.py</code></h2>
+<div class="mdoc">Check that coretask&#x27;s plain-PyG code reproduces RLAF&#x27;s original code (which uses torch_sparse) exactly.</div>
+<div class="meta">73 lines · 0 classes · 5 top-level functions</div>
+<div class="item"><div class="sig mono">def instances()</div></div>
+<div class="item"><div class="sig mono">def rlaf_graph(cnf)</div></div>
+<div class="item"><div class="sig mono">def test_graph_matches_rlaf(instances)</div><div class="doc">Same edges (same order) and the same log-degree features as RLAF&#x27;s cnf_to_pyg + AddNodeFeatures.</div></div>
+<div class="item"><div class="sig mono">def test_xor_detection_matches(instances)</div></div>
+<div class="item"><div class="sig mono">def test_layer_matches_rlaf(instances, ours_cls, theirs_cls, kwargs)</div><div class="doc">Load RLAF&#x27;s random weights into our layer; both must give the same outputs on a batch of real graphs.</div></div>
+</section>
+<section class="mod" id="m_tests_test_predict_py" data-n="tests/test_predict.py write_cnf test_load_instance_without_labels test_core_var_params_reads_split_named_preds test_summary_ratio_skips_timed_out_pairs ">
+<h2><code>tests/test_predict.py</code></h2>
+<div class="mdoc">Unlabelled CNFs load for prediction, and the harness reads the predictions of the split it scores.</div>
+<div class="meta">49 lines · 0 classes · 4 top-level functions</div>
+<div class="item"><div class="sig mono">def write_cnf(folder)</div></div>
+<div class="item"><div class="sig mono">def test_load_instance_without_labels(tmp_path)</div></div>
+<div class="item"><div class="sig mono">def test_core_var_params_reads_split_named_preds(tmp_path)</div></div>
+<div class="item"><div class="sig mono">def test_summary_ratio_skips_timed_out_pairs(tmp_path)</div></div>
+</section>
+</main></div>
+<script>
+let showPriv=true;
+function togglePriv(){showPriv=!showPriv;document.querySelectorAll('.priv').forEach(e=>e.style.display=showPriv?'':'none');}
+function filt(v){v=v.trim().toLowerCase();
+ document.querySelectorAll('main .mod').forEach(s=>{s.style.display=(!v||s.dataset.n.includes(v))?'':'none';});
+ document.querySelectorAll('nav a').forEach(a=>{a.style.display=(!v||a.dataset.n.includes(v))?'':'none';});
+ document.querySelectorAll('nav .grp').forEach(g=>g.style.display=v?'none':'');}
+</script></body></html>

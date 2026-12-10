@@ -6,7 +6,7 @@
 #   3. Glucose / guided Glucose        7. one short GRPO iteration as an end-to-end check
 #
 # Usage, from the copied repo:
-#   DATA_TAR=~/crypto_paper.tar.zst bash lambda/setup.sh     # data packed on the Mac (see SETUP_NOTES.md)
+#   DATA_TAR=~/crypto_paper.tar.zst bash lambda/setup.sh     # data packed locally as a zstd tarball
 #   GENERATE_DATA=1 bash lambda/setup.sh                      # or build Grain-of-Salt and generate (~15 min)
 # Options (environment): CU=cu124|cu121|cu118 (torch CUDA build, default cu124); STEPS="1 2 3 4 5 6 7" to run only
 # some steps; NUM_TRAIN (default 20000) training instances to generate/expect.

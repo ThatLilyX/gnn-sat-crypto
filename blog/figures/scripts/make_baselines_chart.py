@@ -1,6 +1,6 @@
 """fig11_baselines_prelim.png: the Nov 20 evaluation harness on 100 x CRYPTO(20), 5 solver seeds (500 runs per row).
 
-Numbers are copied from notes/SETUP_NOTES.md, "2. Evaluation harness" (source: results/harness_test20/summary.md).
+Numbers are copied from the Nov 20 evaluation-harness run (results/harness_test20/summary.md).
 They are ratios of means over the same (instance, seed) pairs, relative to plain Glucose.
 PRELIMINARY: the two learned rows are RLAF policies after only 2 GRPO iterations (one training seed).
 CryptoMiniSat counts decisions differently, so it appears only in the wall-time panel.

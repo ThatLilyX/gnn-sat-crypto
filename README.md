@@ -4,8 +4,7 @@ Lihua (Lily) Xiong's Stanford CS224W course project. It asks whether a **supervi
 to predict which variables sit in a proof's UNSAT core — can guide the Glucose SAT solver on HiTag2
 key-recovery instances as well as **RLAF**'s reinforcement-learning guidance, and whether more
 expressive GNN designs (architectures, and XOR-aware / ANF source graphs) help. The headline result
-is this **supervised core-prediction vs. RLAF** comparison. See
-[`notes/SETUP_NOTES.md`](notes/SETUP_NOTES.md) for setup, measurements and findings.
+is this **supervised core-prediction vs. RLAF** comparison.
 
 Built on **RLAF** by Jan Tönshoff and Martin Grohe, *Learning from Algorithm Feedback: One-Shot SAT
 Solver Guidance with GNNs* (ICLR 2026, [arXiv:2505.16053](https://arxiv.org/abs/2505.16053)),
@@ -35,7 +34,7 @@ kept on `main`; this project's work is on `variants`.
 | `src/model/modules.py` | RLAF's GNN layers, including the GIN variant (`model.aggr=gin`) |
 | `solvers/`, `third_party/` | Bundled SAT solvers and tools (Glucose, CaDiCaL, drat-trim, Grain-of-Salt, march) |
 | `lambda/` | Linux GPU instance setup |
-| `logs/` | Logs behind the numbers in `notes/SETUP_NOTES.md` |
+| `logs/` | Run logs behind the reported numbers |
 
 ## Setup
 

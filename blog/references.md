@@ -1,6 +1,6 @@
 # References
 
-Numbering matches the reference list at the end of `draft.md` (grouped roughly by topic, not strictly by first citation). Entries 1–3, 5–6, 8, 11, 13–14, 16–17, 20–21, 24 and 26 are
+Numbering matches the blog post's reference list (grouped roughly by topic, not strictly by first citation). Entries 1–3, 5–6, 8, 11, 13–14, 16–17, 20–21, 24 and 26 are
 from the proposal's bibliography. The rest were added for the post. Entries marked † should get a quick check of
 the exact author list or venue before publishing.
 
