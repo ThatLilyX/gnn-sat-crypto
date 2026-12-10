@@ -100,7 +100,7 @@ Glucose itself is built by the upstream `build_solvers.sh` (see Setup).
 
 Download the published dataset into `data/paper/` (skips steps 1–2 entirely). Each split is a
 `<split>.tar.gz` archive that extracts in place (the CNFs carry the ANF algebra in their comments,
-so this also covers the ANF model):
+so this also covers the ANF source graph):
 ```bash
 python - <<'PY'
 from huggingface_hub import hf_hub_download
@@ -139,10 +139,11 @@ Each run writes `runs/core/<model>_s<seed>/` with `best.pt`, `metrics.json` (tes
 `preds_test20.npz`. Defaults: 20 epochs, 128 channels, 6 layers (`coretask/train.py`). Runs are
 resumable and skip any seed already finished.
 
-Train all six architectures across 3 seeds:
+Train all six designs across 3 seeds — the five CNF-graph architectures, plus the GNN on the ANF
+source graph:
 ```bash
-bash scripts/run_all_core.sh     # mean, gin, gps, xor, rni — 3 seeds each
-bash scripts/run_anf.sh          # anf (algebraic graph) — needs its own graph cache, 3 seeds
+bash scripts/run_all_core.sh     # CNF graph: mean, gin, gps, xor, rni — 3 seeds each
+bash scripts/run_anf.sh          # ANF source graph — needs its own graph cache, 3 seeds
 ```
 A single run (also handy for a quick smoke test):
 ```bash
