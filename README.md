@@ -18,6 +18,37 @@ on `main`; this project's work is on `variants`.
 | `lambda/` | Linux GPU instance setup |
 | `logs/` | Logs behind the numbers in `notes/SETUP_NOTES.md` |
 
+## Third-party components & licenses
+
+This repository aggregates several independently-licensed programs, each keeping its own
+license file. **My own additions** (`coretask/`, `tools/`, `scripts/`, and other project code)
+and the **RLAF** base I build on are MIT-licensed; three bundled components are **GPLv3**. The
+top-level [`LICENSE`](LICENSE) is MIT and covers my code together with RLAF — it does *not*
+relicense the GPLv3 components below, which remain under their own terms.
+
+| Component | Path | License | Copyright |
+|---|---|---|---|
+| RLAF (base framework) | `/` (`LICENSE`) | MIT | © 2025 toenshoff (Jan Tönshoff & Martin Grohe) |
+| My project additions | `coretask/`, `tools/`, `scripts/` | MIT | © 2026 ThatLilyX |
+| Glucose | `solvers/glucose/` | MIT | © 2023 Gilles Audemard |
+| Glucose (weighted) | `solvers/glucose_weighted/` | MIT | © 2023 Gilles Audemard |
+| CaDiCaL | `third_party/cadical/` | MIT | © Biere et al. |
+| DRAT-trim | `third_party/drat-trim/` | MIT | © 2014–2016 Heule & Wetzler (UT Austin) |
+| Grain-of-Salt — `espresso/` | `third_party/grainofsalt/` (`LICENSE-MIT`) | MIT | — |
+| **march** | `solvers/march/` | **GPLv3** | — |
+| **march (weighted)** | `solvers/march_weighted/` | **GPLv3** | — |
+| **Grain-of-Salt — `generator/`** | `third_party/grainofsalt/` (`LICENSE-GPL`) | **GPLv3** | — |
+
+These programs are used as **separate executables** (invoked as subprocesses), not linked into
+the Python code, so the MIT-licensed code is not a derivative work of the GPLv3 tools and keeps
+its MIT license. The CNFs and solver statistics they produce are data, not covered by the GPL.
+The GPLv3 components are shipped here as **source**, which is what GPLv3 requires; anyone
+redistributing them must keep their `COPYING` / `LICENSE-GPL` files and provide the corresponding
+source. Reproducing RLAF or Glucose source verbatim elsewhere must carry the MIT notice.
+
+The paper's guided-solver results use **Glucose** (MIT); **march** is a secondary
+branching-heuristic solver and is not needed to reproduce the blog's numbers.
+
 ---
 
 *Upstream README follows.*
