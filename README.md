@@ -1,7 +1,7 @@
 # GNN architectures for SAT-solver guidance on cryptanalysis (CS224W, Fall 2026)
 
 Lihua (Lily) Xiong's Stanford CS224W course project. It compares GNN architectures for guiding the Glucose
-SAT solver on HiTag2 key-recovery instances. See [`PLAN.md`](PLAN.md) for the plan and
+SAT solver on HiTag2 key-recovery instances. See
 [`notes/SETUP_NOTES.md`](notes/SETUP_NOTES.md) for setup, measurements and findings so far.
 
 Built on **RLAF** by Jan Tönshoff and Martin Grohe, *Learning from Algorithm Feedback: One-Shot SAT Solver
@@ -48,6 +48,78 @@ source. Reproducing RLAF or Glucose source verbatim elsewhere must carry the MIT
 
 The paper's guided-solver results use **Glucose** (MIT); **march** is a secondary
 branching-heuristic solver and is not needed to reproduce the blog's numbers.
+
+---
+
+## This project: UNSAT-core labels and supervised GNN training
+
+This is the project's own contribution, built on top of RLAF (whose own training/evaluation is
+documented in the *Upstream README* further below). The pipeline is: generate CRYPTO instances →
+compute **UNSAT-core variable labels** → train a GNN to predict each variable's core probability
+`p_core` → turn those predictions into Glucose branching weights `w = 1 + α·p_core` and evaluate.
+Six architectures are compared (`mean`, `gin`, `gps`, `xor`, `rni`, and the algebraic-graph `anf`).
+All commands run from the repo root (`RLAF/`) inside the `rlaf` conda environment from
+[Setup](#setup) below.
+
+### 0. Build the core-labeling tools
+
+Core labels come from **CaDiCaL** (proof) → **drat-trim** (core). The shipped
+`solvers/cadical/` binaries are x86-64 Linux; on macOS build native ones once:
+```bash
+bash scripts/build_core_tools_macos.sh      # writes solvers/cadical/darwin/{cadical,drat-trim}
+```
+`src/solving/core.py` finds them automatically; override with `CADICAL_BIN` / `DRATTRIM_BIN`.
+Glucose itself is built by the upstream `build_solvers.sh` (see Setup).
+
+### 1. Generate CRYPTO data
+
+Paper-scale HiTag2 instances (train: 20k × CRYPTO(22); val: 200 × CRYPTO(22); test: 100 each of
+CRYPTO(20/15/10)), written to `data/paper/{train22,val22,test20,test15,test10}`:
+```bash
+bash scripts/gen_paper_data.sh
+```
+Or generate one set directly — `gen_crypto.sh <num_vars> <count> <seed> <out_dir>`:
+```bash
+bash scripts/gen_crypto.sh 22 20000 0 data/paper/train22
+```
+
+### 2. Generate UNSAT-core labels
+
+Labels are cached next to each CNF as `<file>.core_vars.npy` (what the dataset loader reads); a
+per-file summary CSV is also written. Label the training and validation splits:
+```bash
+python scripts/gen_core_labels.py "data/paper/train22/*.cnf" --num 4000 --out logs/core_labels_train22.csv
+python scripts/gen_core_labels.py "data/paper/val22/*.cnf"              --out logs/core_labels_val22.csv
+```
+`--num 4000` labels the first 4000 instances (0 = all); `--workers` defaults to all cores.
+
+### 3. Train the supervised core-prediction GNNs
+
+Each run writes `runs/core/<model>_s<seed>/` with `best.pt`, `metrics.json` (test20 AUROC/AP), and
+`preds_test20.npz`. Defaults: 20 epochs, 128 channels, 6 layers (`coretask/train.py`). Runs are
+resumable and skip any seed already finished.
+
+Train all six architectures across 3 seeds:
+```bash
+bash scripts/run_all_core.sh     # mean, gin, gps, xor, rni — 3 seeds each
+bash scripts/run_anf.sh          # anf (algebraic graph) — needs its own graph cache, 3 seeds
+```
+A single run (also handy for a quick smoke test):
+```bash
+python -m coretask.train --model mean --seed 0
+python -m coretask.train --model mean --seed 0 --channels 64 --layers 4 --train-n 200 --epochs 2   # quick check
+```
+
+### 4. Predict and evaluate the guided solver
+
+Write per-variable predictions for a split, then run the guided-solver harness (it chooses one α on
+`val22`, then scores every model on the test sets):
+```bash
+python -m coretask.predict --split val22  --runs runs/core/*_s*
+python -m coretask.predict --split test20 --runs runs/core/*_s*
+bash scripts/run_core_eval.sh      # α-selection on val22 + guided Glucose on CRYPTO(20…10); logs/core_eval.log
+```
+Baselines and the label-based oracle: `scripts/eval_baselines.py`, `scripts/oracle_core_weights.py`.
 
 ---
 
