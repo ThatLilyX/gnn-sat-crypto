@@ -1,7 +1,7 @@
 # GNN architectures for SAT-solver guidance on cryptanalysis (CS224W, Fall 2026)
 
 Lihua (Lily) Xiong's Stanford CS224W course project. It compares GNN architectures for guiding the Glucose
-SAT solver on HiTag2 key-recovery instances. See [`PLAN.md`](PLAN.md) for the plan and
+SAT solver on HiTag2 key-recovery instances. See
 [`notes/SETUP_NOTES.md`](notes/SETUP_NOTES.md) for setup, measurements and findings so far.
 
 Built on **RLAF** by Jan Tönshoff and Martin Grohe, *Learning from Algorithm Feedback: One-Shot SAT Solver
@@ -11,7 +11,11 @@ on `main`; this project's work is on `variants`.
 
 | Path | What |
 |---|---|
-| `src/model/modules.py` | GNN layers, including the GIN variant (`model.aggr=gin`) |
+| `coretask/` | This project's GNN code: models, graph construction, training, prediction |
+| **`coretask/anf.py`** | **Builds the ANF algebraic graph from each CNF** — recovers the cipher's equations from the Grain-of-Salt comment lines (pure text, no solver) |
+| `coretask/data.py` | CNF → graph construction, including the **XOR-aware graph** (`find_xor_constraints`) |
+| `coretask/models.py` | The five CNF-graph GNN architectures (`mean`, `gin`, `gps`, `rni`, `xor`/`XORLayer`) and the `ANFLayer` that reads the ANF source graph |
+| `src/model/modules.py` | RLAF's GNN layers, including the GIN variant (`model.aggr=gin`) |
 | `eval_harness.py` | Solver-only evaluation: plain Glucose, `-rnd-init`, random weights, CryptoMiniSat |
 | `tools/` | `wl_refine.py` (1-WL colour refinement), `count_xors.py` |
 | `scripts/` | Benchmarks, data generation and macOS builds; run from the repo root |
@@ -48,6 +52,115 @@ source. Reproducing RLAF or Glucose source verbatim elsewhere must carry the MIT
 
 The paper's guided-solver results use **Glucose** (MIT); **march** is a secondary
 branching-heuristic solver and is not needed to reproduce the blog's numbers.
+
+---
+
+## This project: UNSAT-core labels and supervised GNN training
+
+This is the project's own contribution, built on top of RLAF (whose own training/evaluation is
+documented in the *Upstream README* further below). The pipeline is: generate CRYPTO instances →
+compute **UNSAT-core variable labels** → train a GNN to predict each variable's core probability
+`p_core` → turn those predictions into Glucose branching weights `w = 1 + α·p_core` and evaluate.
+All commands run from the repo root (`RLAF/`) inside the `rlaf` conda environment from
+[Setup](#setup) below.
+
+**Two source graphs — CNF vs ANF — and five GNN architectures.** Each instance is turned into a
+graph in two different ways, and comparing them is the heart of the project:
+
+- **CNF graph** — the standard literal–clause graph. **Five GNN architectures** are compared on it:
+  `mean` (RLAF's mean-aggregation backbone), `gin` (sum aggregation), `gps` (global attention),
+  `rni` (random node features), and `xor` (the CNF graph augmented with one node per XOR constraint
+  recovered from the clauses, via [`coretask/data.py`](coretask/data.py) `find_xor_constraints`).
+- **ANF graph** — a *different source graph*: the cipher's own algebraic (ANF) equation graph,
+  compared head-to-head against CNF rather than being another architecture on it.
+
+Constructing the ANF source graph is this project's main graph-level contribution.
+**[`coretask/anf.py`](coretask/anf.py) builds it directly from a CNF** — it recovers the cipher's
+equations (LFSR feedback, non-linear filter, output bits) from the comment lines Grain-of-Salt
+writes into every instance (the full variable dictionary and `c group <g> <label>` equation lines),
+by pure text parsing with no solver call. That gives the network the equation structure the clause
+graph flattens away, so ANF can be measured against CNF as a source representation.
+
+> **Data availability.** The full dataset — every split plus the UNSAT-core labels, ~8.9 GB — is
+> published at
+> **[huggingface.co/datasets/lilyxiong624/gnn-sat-crypto-hitag2](https://huggingface.co/datasets/lilyxiong624/gnn-sat-crypto-hitag2)**.
+> You can download it directly (step 1) or regenerate it from fixed seeds with the commands below.
+
+### 0. Build the core-labeling tools
+
+Core labels come from **CaDiCaL** (proof) → **drat-trim** (core). The shipped
+`solvers/cadical/` binaries are x86-64 Linux; on macOS build native ones once:
+```bash
+bash scripts/build_core_tools_macos.sh      # writes solvers/cadical/darwin/{cadical,drat-trim}
+```
+`src/solving/core.py` finds them automatically; override with `CADICAL_BIN` / `DRATTRIM_BIN`.
+Glucose itself is built by the upstream `build_solvers.sh` (see Setup).
+
+### 1. Generate CRYPTO data (or download it)
+
+Download the published dataset into `data/paper/` (skips steps 1–2 entirely). Each split is a
+`<split>.tar.gz` archive that extracts in place (the CNFs carry the ANF algebra in their comments,
+so this also covers the ANF source graph):
+```bash
+python - <<'PY'
+from huggingface_hub import hf_hub_download
+import tarfile, os
+REPO = "lilyxiong624/gnn-sat-crypto-hitag2"
+os.makedirs("data/paper", exist_ok=True)
+for s in ["train22","val22","test20","test18","test15","test12","test10","train15","val15"]:
+    tgz = hf_hub_download(REPO, f"{s}.tar.gz", repo_type="dataset")
+    tarfile.open(tgz).extractall("data/paper")
+PY
+```
+
+Or regenerate it. Paper-scale HiTag2 instances (train: 20k × CRYPTO(22); val: 200 × CRYPTO(22);
+test: 100 each of CRYPTO(20/15/10)), written to `data/paper/{train22,val22,test20,test15,test10}`:
+```bash
+bash scripts/gen_paper_data.sh
+```
+Or generate one set directly — `gen_crypto.sh <num_vars> <count> <seed> <out_dir>`:
+```bash
+bash scripts/gen_crypto.sh 22 20000 0 data/paper/train22
+```
+
+### 2. Generate UNSAT-core labels
+
+Labels are cached next to each CNF as `<file>.core_vars.npy` (what the dataset loader reads); a
+per-file summary CSV is also written. Label the training and validation splits:
+```bash
+python scripts/gen_core_labels.py "data/paper/train22/*.cnf" --num 4000 --out logs/core_labels_train22.csv
+python scripts/gen_core_labels.py "data/paper/val22/*.cnf"              --out logs/core_labels_val22.csv
+```
+`--num 4000` labels the first 4000 instances (0 = all); `--workers` defaults to all cores.
+
+### 3. Train the supervised core-prediction GNNs
+
+Each run writes `runs/core/<model>_s<seed>/` with `best.pt`, `metrics.json` (test20 AUROC/AP), and
+`preds_test20.npz`. Defaults: 20 epochs, 128 channels, 6 layers (`coretask/train.py`). Runs are
+resumable and skip any seed already finished.
+
+Train all six designs across 3 seeds — the five CNF-graph architectures, plus the GNN on the ANF
+source graph:
+```bash
+bash scripts/run_all_core.sh     # CNF graph: mean, gin, gps, xor, rni — 3 seeds each
+bash scripts/run_anf.sh          # ANF source graph — needs its own graph cache, 3 seeds
+```
+A single run (also handy for a quick smoke test):
+```bash
+python -m coretask.train --model mean --seed 0
+python -m coretask.train --model mean --seed 0 --channels 64 --layers 4 --train-n 200 --epochs 2   # quick check
+```
+
+### 4. Predict and evaluate the guided solver
+
+Write per-variable predictions for a split, then run the guided-solver harness (it chooses one α on
+`val22`, then scores every model on the test sets):
+```bash
+python -m coretask.predict --split val22  --runs runs/core/*_s*
+python -m coretask.predict --split test20 --runs runs/core/*_s*
+bash scripts/run_core_eval.sh      # α-selection on val22 + guided Glucose on CRYPTO(20…10); logs/core_eval.log
+```
+Baselines and the label-based oracle: `scripts/eval_baselines.py`, `scripts/oracle_core_weights.py`.
 
 ---
 
