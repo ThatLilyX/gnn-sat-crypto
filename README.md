@@ -12,8 +12,8 @@ on `main`; this project's work is on `variants`.
 | Path | What |
 |---|---|
 | `coretask/` | This project's GNN code: models, graph construction, training, prediction |
-| **`coretask/anf.py`** | **Builds the ANF algebraic graph from each CNF** — recovers the cipher's equations from the Grain-of-Salt comment lines (pure text, no solver) |
-| `coretask/data.py` | CNF → graph construction, including the **XOR-aware graph** (`find_xor_constraints`) |
+| `coretask/anf.py` | Builds the ANF algebraic graph from each CNF — recovers the cipher's equations from the Grain-of-Salt comment lines (pure text, no solver) |
+| `coretask/data.py` | CNF → graph construction, including the XOR-aware graph (`find_xor_constraints`) |
 | `coretask/models.py` | The five CNF-graph GNN architectures (`mean`, `gin`, `gps`, `rni`, `xor`/`XORLayer`) and the `ANFLayer` that reads the ANF source graph |
 | `src/model/modules.py` | RLAF's GNN layers, including the GIN variant (`model.aggr=gin`) |
 | `eval_harness.py` | Solver-only evaluation: plain Glucose, `-rnd-init`, random weights, CryptoMiniSat |
