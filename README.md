@@ -132,6 +132,11 @@ bash scripts/gen_crypto.sh 22 20000 0 data/paper/train22
 
 ### 2. Generate UNSAT-core labels
 
+**Skip this step if you downloaded the dataset** — the published archives already include the
+`<file>.core_vars.npy` labels for the splits the pipeline uses (`train22`, `val22`, `test20`), so
+training can start straight away. Run this step only to label CRYPTO instances you generated
+yourself in step 1.
+
 Labels are cached next to each CNF as `<file>.core_vars.npy` (what the dataset loader reads); a
 per-file summary CSV is also written. Label the training and validation splits:
 ```bash
