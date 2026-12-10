@@ -61,6 +61,11 @@ Six architectures are compared (`mean`, `gin`, `gps`, `xor`, `rni`, and the alge
 All commands run from the repo root (`RLAF/`) inside the `rlaf` conda environment from
 [Setup](#setup) below.
 
+> **Data availability.** The full dataset — every split plus the UNSAT-core labels, ~8.9 GB — is
+> published at
+> **[huggingface.co/datasets/lilyxiong624/gnn-sat-crypto-hitag2](https://huggingface.co/datasets/lilyxiong624/gnn-sat-crypto-hitag2)**.
+> You can download it directly (step 1) or regenerate it from fixed seeds with the commands below.
+
 ### 0. Build the core-labeling tools
 
 Core labels come from **CaDiCaL** (proof) → **drat-trim** (core). The shipped
@@ -71,10 +76,16 @@ bash scripts/build_core_tools_macos.sh      # writes solvers/cadical/darwin/{cad
 `src/solving/core.py` finds them automatically; override with `CADICAL_BIN` / `DRATTRIM_BIN`.
 Glucose itself is built by the upstream `build_solvers.sh` (see Setup).
 
-### 1. Generate CRYPTO data
+### 1. Generate CRYPTO data (or download it)
 
-Paper-scale HiTag2 instances (train: 20k × CRYPTO(22); val: 200 × CRYPTO(22); test: 100 each of
-CRYPTO(20/15/10)), written to `data/paper/{train22,val22,test20,test15,test10}`:
+Download the published dataset straight into `data/paper/` (skips steps 1–2 entirely):
+```bash
+python -c "from huggingface_hub import snapshot_download; \
+snapshot_download('lilyxiong624/gnn-sat-crypto-hitag2', repo_type='dataset', local_dir='data/paper')"
+```
+
+Or regenerate it. Paper-scale HiTag2 instances (train: 20k × CRYPTO(22); val: 200 × CRYPTO(22);
+test: 100 each of CRYPTO(20/15/10)), written to `data/paper/{train22,val22,test20,test15,test10}`:
 ```bash
 bash scripts/gen_paper_data.sh
 ```
