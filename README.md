@@ -78,10 +78,19 @@ Glucose itself is built by the upstream `build_solvers.sh` (see Setup).
 
 ### 1. Generate CRYPTO data (or download it)
 
-Download the published dataset straight into `data/paper/` (skips steps 1–2 entirely):
+Download the published dataset into `data/paper/` (skips steps 1–2 entirely). Each split is a
+`<split>.tar.gz` archive that extracts in place (the CNFs carry the ANF algebra in their comments,
+so this also covers the ANF model):
 ```bash
-python -c "from huggingface_hub import snapshot_download; \
-snapshot_download('lilyxiong624/gnn-sat-crypto-hitag2', repo_type='dataset', local_dir='data/paper')"
+python - <<'PY'
+from huggingface_hub import hf_hub_download
+import tarfile, os
+REPO = "lilyxiong624/gnn-sat-crypto-hitag2"
+os.makedirs("data/paper", exist_ok=True)
+for s in ["train22","val22","test20","test18","test15","test12","test10","train15","val15"]:
+    tgz = hf_hub_download(REPO, f"{s}.tar.gz", repo_type="dataset")
+    tarfile.open(tgz).extractall("data/paper")
+PY
 ```
 
 Or regenerate it. Paper-scale HiTag2 instances (train: 20k × CRYPTO(22); val: 200 × CRYPTO(22);
