@@ -70,7 +70,7 @@ Two ways to turn a GNN into solver guidance, compared head-to-head on HiTag2:
   those predictions into Glucose branching weights `w = 1 + α·p_core`. No solver in the training loop.
 - **RLAF.** Reinforcement learning from solver feedback — the GNN's weights are rewarded
   by how much they speed the solver up (`train_rlaf.py`;
-  [Running the RLAF comparison](#5-running-the-rlaf-comparison) below).
+  [Running the RLAF comparison](#6-running-the-rlaf-comparison) below).
 
 The project's **headline result is this supervised-vs-RLAF comparison**; on top of it, the supervised
 side sweeps a grid of GNN designs. All commands run from the repo root (`RLAF/`) inside the `rlaf`
@@ -147,7 +147,7 @@ python scripts/gen_core_labels.py "data/paper/val22/*.cnf"              --out lo
 ```
 `--num 4000` labels the first 4000 instances (0 = all); `--workers` defaults to all cores.
 
-### 1-WL expressivity check
+### 3. 1-WL expressivity check
 
 Before training anything, a graph-theory diagnostic bounds what the architecture axis can possibly
 buy: a 1-WL colour-refinement pass on the literal–clause graph
@@ -166,7 +166,7 @@ python tools/wl_refine.py data/paper/val22/*.cnf --mode wl   --init type     --o
 python tools/wl_refine.py data/paper/val22/*.cnf --mode mean --init degree
 ```
 
-### 3. Train the supervised core-prediction GNNs
+### 4. Train the supervised core-prediction GNNs
 
 Each run writes `runs/core/<model>_s<seed>/` with `best.pt`, `metrics.json` (test20 AUROC/AP), and
 `preds_test20.npz`. Defaults: 20 epochs, 128 channels, 6 layers (`coretask/train.py`). Runs are
@@ -183,7 +183,7 @@ python -m coretask.train --model mean --seed 0
 python -m coretask.train --model mean --seed 0 --channels 64 --layers 4 --train-n 200 --epochs 2   # quick check
 ```
 
-### 4. Predict and evaluate the guided solver
+### 5. Predict and evaluate the guided solver
 
 Write per-variable predictions for a split, then run the guided-solver harness (it chooses one α on
 `val22`, then scores every model on the test sets):
@@ -194,7 +194,7 @@ bash scripts/run_core_eval.sh      # α-selection on val22 + guided Glucose on C
 ```
 Baselines and the label-based oracle: `scripts/eval_baselines.py`, `scripts/oracle_core_weights.py`.
 
-### 5. Running the RLAF comparison
+### 6. Running the RLAF comparison
 
 The reinforcement-learning side of the comparison uses RLAF's own entry points (upstream code,
 unchanged) on the **crypto** task that matches this project. They need RLAF's crypto data — the
