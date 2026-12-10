@@ -1,4 +1,4 @@
-# GNN architectures for SAT-solver guidance on cryptanalysis (CS224W, Fall 2026)
+# GNN architectures w/ RLAF for SAT-solver guidance on cryptanalysis (CS224W, Fall 2026)
 
 Lihua (Lily) Xiong's Stanford CS224W course project. It asks whether a **supervised** GNN — trained
 to predict which variables sit in a proof's UNSAT core — can guide the Glucose SAT solver on HiTag2
@@ -147,6 +147,25 @@ python scripts/gen_core_labels.py "data/paper/val22/*.cnf"              --out lo
 ```
 `--num 4000` labels the first 4000 instances (0 = all); `--workers` defaults to all cores.
 
+### 1-WL expressivity check
+
+Before training anything, a graph-theory diagnostic bounds what the architecture axis can possibly
+buy: a 1-WL colour-refinement pass on the literal–clause graph
+([`tools/wl_refine.py`](tools/wl_refine.py)) counts how many variables **no** such GNN can tell apart.
+`--compare` runs standard 1-WL, RLAF's mean layer (with and without the degree features) and GIN (sum)
+on each instance and compares their stable partitions:
+```bash
+python tools/wl_refine.py data/paper/val22/*.cnf  --compare --summary --jobs 8
+python tools/wl_refine.py data/paper/test20/*.cnf --compare --summary --jobs 8
+```
+A single variant instead of the comparison — standard 1-WL from the textbook node-type start, or
+RLAF's mean layer on its degree features — with the true automorphism orbits as the ground-truth
+ceiling:
+```bash
+python tools/wl_refine.py data/paper/val22/*.cnf --mode wl   --init type     --orbits
+python tools/wl_refine.py data/paper/val22/*.cnf --mode mean --init degree
+```
+
 ### 3. Train the supervised core-prediction GNNs
 
 Each run writes `runs/core/<model>_s<seed>/` with `best.pt`, `metrics.json` (test20 AUROC/AP), and
@@ -175,7 +194,7 @@ bash scripts/run_core_eval.sh      # α-selection on val22 + guided Glucose on C
 ```
 Baselines and the label-based oracle: `scripts/eval_baselines.py`, `scripts/oracle_core_weights.py`.
 
-### Running the RLAF comparison
+### 5. Running the RLAF comparison
 
 The reinforcement-learning side of the comparison uses RLAF's own entry points (upstream code,
 unchanged) on the **crypto** task that matches this project. They need RLAF's crypto data — the
@@ -201,25 +220,6 @@ Evaluate on the crypto set (results written to `solver_stats.csv` in the model d
 python evaluate_guided_solver.py model_name=GNN_Glucose_Crypto dataset.eval_path=data/validation/crypto/*.cnf
 python evaluate_guided_solver.py model_name=GNN_Core_Crypto    dataset.eval_path=data/validation/crypto/*.cnf is_supervised=True pred_scale=10.0
 python evaluate_base_solver.py   solver.solver=glucose          dataset.eval_path=data/validation/crypto/*.cnf   # base (unguided) → runs/glucose/solver_stats.csv
-```
-
-### 1-WL expressivity check
-
-Before training anything, a graph-theory diagnostic bounds what the architecture axis can possibly
-buy: a 1-WL colour-refinement pass on the literal–clause graph
-([`tools/wl_refine.py`](tools/wl_refine.py)) counts how many variables **no** such GNN can tell apart.
-`--compare` runs standard 1-WL, RLAF's mean layer (with and without the degree features) and GIN (sum)
-on each instance and compares their stable partitions:
-```bash
-python tools/wl_refine.py data/paper/val22/*.cnf  --compare --summary --jobs 8
-python tools/wl_refine.py data/paper/test20/*.cnf --compare --summary --jobs 8
-```
-A single variant instead of the comparison — standard 1-WL from the textbook node-type start, or
-RLAF's mean layer on its degree features — with the true automorphism orbits as the ground-truth
-ceiling:
-```bash
-python tools/wl_refine.py data/paper/val22/*.cnf --mode wl   --init type     --orbits
-python tools/wl_refine.py data/paper/val22/*.cnf --mode mean --init degree
 ```
 
 ## Third-party components & licenses
