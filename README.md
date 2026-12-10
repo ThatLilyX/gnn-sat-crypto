@@ -178,41 +178,48 @@ Baselines and the label-based oracle: `scripts/eval_baselines.py`, `scripts/orac
 ### Running the RLAF comparison
 
 The reinforcement-learning side of the comparison uses RLAF's own entry points (upstream code,
-unchanged). The **crypto** commands below are the ones that line up with this project's HiTag2 task;
-the 3SAT / coloring commands reproduce RLAF's original experiments and need the figshare data (see
-[Setup](#setup)).
+unchanged) on the **crypto** task that matches this project. They need RLAF's crypto data — the
+figshare download (see [Setup](#setup)), which carries its own `data/training`, `data/validation`
+layout.
 
-Train the RLAF-guided Glucose models:
+Train the RLAF-guided crypto models (Glucose is the solver used throughout this project; march is the
+secondary branching-heuristic solver):
 ```bash
-python train_rlaf.py model_name=GNN_Glucose_3SAT solver.solver=glucose dataset.train_path=data/training/3sat/*/*.cnf dataset.val_path=data/validation/3sat/*/*.cnf optim.lr=0.0001 training.kl_penalty=0.1
-python train_rlaf.py model_name=GNN_Glucose_Coloring solver.solver=glucose dataset.train_path=data/training/coloring/*/*.cnf dataset.val_path=data/validation/coloring/*/*.cnf optim.lr=0.00005 training.kl_penalty=1.1
 python train_rlaf.py model_name=GNN_Glucose_Crypto solver.solver=glucose dataset.train_path=data/training/crypto/*.cnf dataset.val_path=data/validation/crypto/*.cnf optim.lr=0.00005 training.kl_penalty=0.1
+python train_rlaf.py model_name=GNN_March_Crypto   solver.solver=march   dataset.train_path=data/training/crypto/*.cnf dataset.val_path=data/validation/crypto/*.cnf optim.lr=0.00001 training.kl_penalty=0.1
 ```
 
-Train the RLAF-guided march models:
+Train RLAF's own supervised core model on crypto (its core-prediction baseline, distinct from this
+project's `coretask` pipeline):
 ```bash
-python train_rlaf.py model_name=GNN_March_3SAT solver.solver=march dataset.train_path=data/training/3sat/*/*.cnf dataset.val_path=data/validation/3sat/*/*.cnf optim.lr=0.0001 training.kl_penalty=1.0
-python train_rlaf.py model_name=GNN_March_Coloring solver.solver=march dataset.train_path=data/training/coloring/*/*.cnf dataset.val_path=data/validation/coloring/*/*.cnf optim.lr=0.00001 training.kl_penalty=0.1
-python train_rlaf.py model_name=GNN_March_Crypto solver.solver=march dataset.train_path=data/training/crypto/*.cnf dataset.val_path=data/validation/crypto/*.cnf optim.lr=0.00001 training.kl_penalty=0.1
-```
-
-Train RLAF's own supervised models (its backbone / core baselines, distinct from this project's
-`coretask` pipeline):
-```bash
-python train_supervised.py model_name=GNN_Backbone_3SAT target=backbone dataset.train_path=data/training/3sat/sat/*.cnf dataset.val_path=data/validation/3sat/sat/*.cnf
-python train_supervised.py model_name=GNN_Core_Coloring target=core dataset.train_path=data/training/coloring/*/*.cnf dataset.val_path=data/validation/coloring/unsat/*.cnf
 python train_supervised.py model_name=GNN_Core_Crypto target=core dataset.train_path=data/training/crypto/*.cnf dataset.val_path=data/validation/crypto/*.cnf
 ```
 
-Evaluate the RLAF-guided solver (results written to `solver_stats.csv` in the model dir):
+Evaluate on the crypto set (results written to `solver_stats.csv` in the model dir); use
+`is_supervised=True` for the supervised model:
 ```bash
-python evaluate_guided_solver.py model_name=GNN_Glucose_3SAT dataset.eval_path=data/test/3sat/450/*.cnf
-python evaluate_guided_solver.py model_name=GNN_Backbone_3SAT dataset.eval_path=data/test/3sat/450/*.cnf is_supervised=True pred_scale=10.0   # is_supervised flag for the supervised models
+python evaluate_guided_solver.py model_name=GNN_Glucose_Crypto dataset.eval_path=data/validation/crypto/*.cnf
+python evaluate_guided_solver.py model_name=GNN_Core_Crypto    dataset.eval_path=data/validation/crypto/*.cnf is_supervised=True pred_scale=10.0
+python evaluate_base_solver.py   solver.solver=glucose          dataset.eval_path=data/validation/crypto/*.cnf   # base (unguided) → runs/glucose/solver_stats.csv
 ```
 
-Evaluate the base solver (unguided):
+### 1-WL expressivity check
+
+Before training anything, a graph-theory diagnostic bounds what the architecture axis can possibly
+buy: a 1-WL colour-refinement pass on the literal–clause graph
+([`tools/wl_refine.py`](tools/wl_refine.py)) counts how many variables **no** such GNN can tell apart.
+`--compare` runs standard 1-WL, RLAF's mean layer (with and without the degree features) and GIN (sum)
+on each instance and compares their stable partitions:
 ```bash
-python evaluate_base_solver.py solver.solver=glucose dataset.eval_path=data/test/3sat/450/*.cnf     # → runs/glucose/solver_stats.csv
+python tools/wl_refine.py data/paper/val22/*.cnf  --compare --summary --jobs 8
+python tools/wl_refine.py data/paper/test20/*.cnf --compare --summary --jobs 8
+```
+A single variant instead of the comparison — standard 1-WL from the textbook node-type start, or
+RLAF's mean layer on its degree features — with the true automorphism orbits as the ground-truth
+ceiling:
+```bash
+python tools/wl_refine.py data/paper/val22/*.cnf --mode wl   --init type     --orbits
+python tools/wl_refine.py data/paper/val22/*.cnf --mode mean --init degree
 ```
 
 ## Third-party components & licenses
