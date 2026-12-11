@@ -1,0 +1,8 @@
+{
+  "name": "blog-medium-export",
+  "private": true,
+  "description": "Render the blog to a static, Medium-import-friendly page (see build.py)",
+  "dependencies": {
+    "puppeteer-core": "^26.1.0"
+  }
+}
