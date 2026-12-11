@@ -237,7 +237,7 @@ footer{margin-top:48px;color:var(--muted);font-size:var(--s-1);font-family:var(-
   <p class="lede"><b>Three findings, most important first:</b></p>
   <ul>
     <li><b>The training method mattered most.</b> An RLAF reinforcement-learning policy fine-tuned on harder instances was the best guide of all, cutting Glucose's decisions to <b>0.44× of plain on the hardest set, CRYPTO(10)</b>, and reaching 0.08× against supervised learning's 0.11× on CRYPTO(20) (<a href="#s8-3">Part 8.3</a>).</li>
-    <li><b>A more expressive GNN architecture did not help.</b> On the literal–clause (CNF) graph, sum aggregation (GIN), global attention (GPS) and random node features never beat the plain mean layer — and even under RL a GIN policy only matched the mean.</li>
+    <li><b>A more expressive GNN architecture did not help.</b> On the literal–clause (CNF) graph, sum aggregation (GIN), global attention (GPS) and random node features never beat the plain mean layer — and even under RL a GIN policy only matched the mean. The surprise runner-up was the simplest change of all: <b>random node features came within 1.6% of the mean layer on every set</b>, despite the lowest prediction accuracy (AUROC) of the six (<a href="#s8-2">Part 8.2</a>).</li>
     <li><b>The source-graph representation did not help either.</b> Building a different graph from the same instance — the XOR-aware graph or the ANF algebraic graph — matched the mean layer but never beat it.</li>
   </ul>
   <p class="lede">Every model sits between two fixed points: random weights already cut the solver's decisions to 0.23× of plain Glucose, and perfect core labels reach 0.16× (<a href="#s4">Part 4</a>).</p>
