@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Do More Expressive GNNs Guide SAT Solvers Better on Cryptanalysis Instances?</title>
+<title>What Improves a SAT Solver Most on Cryptanalysis Instances — a More Expressive GNN, a Different Source Graph, or RLAF Training?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -171,7 +171,6 @@ footer{margin-top:48px;color:var(--muted);font-size:var(--s-1);font-family:var(-
   <div class="brand">Outline</div>
   <ol>
     <li><a href="#s0"><span class="n">00</span><span>A week in December for cryptography</span></a></li>
-    <li><a href="#s0b"><span class="n">··</span><span>The RLAF pipeline this builds on</span></a></li>
     <li><a href="#s1"><span class="n">01</span><span>A cipher as a puzzle</span></a>
       <ol class="sub">
         <li><a href="#s1-1"><span class="n">1.1</span><span>CNF, SAT and ANF</span></a></li>
@@ -182,38 +181,43 @@ footer{margin-top:48px;color:var(--muted);font-size:var(--s-1);font-family:var(-
       <ol class="sub">
         <li><a href="#s2-1"><span class="n">2.1</span><span>How CDCL picks a variable</span></a></li>
         <li><a href="#s2-2"><span class="n">2.2</span><span>One weight per variable</span></a></li>
+        <li><a href="#s2-3"><span class="n">2.3</span><span>The literal–clause graph</span></a></li>
+        <li><a href="#s2-4"><span class="n">2.4</span><span>Message passing</span></a></li>
       </ol></li>
-    <li><a href="#s3"><span class="n">03</span><span>Two baselines first</span></a>
+    <li><a href="#s3"><span class="n">03</span><span>The RLAF pipeline this builds on</span></a></li>
+    <li><a href="#s4"><span class="n">04</span><span>The data &amp; baselines</span></a>
       <ol class="sub">
-        <li><a href="#s3-1"><span class="n">3.1</span><span>Random weights</span></a></li>
-        <li><a href="#s3-2"><span class="n">3.2</span><span>Perfect labels</span></a></li>
+        <li><a href="#s4-1"><span class="n">4.1</span><span>The data</span></a></li>
+        <li><a href="#s4-2"><span class="n">4.2</span><span>Random weights</span></a></li>
+        <li><a href="#s4-3"><span class="n">4.3</span><span>Perfect labels</span></a></li>
       </ol></li>
-    <li><a href="#s4"><span class="n">04</span><span>The formula as a graph</span></a>
+    <li><a href="#s5"><span class="n">05</span><span>Training on UNSAT cores</span></a>
       <ol class="sub">
-        <li><a href="#s4-1"><span class="n">4.1</span><span>The literal–clause graph</span></a></li>
-        <li><a href="#s4-2"><span class="n">4.2</span><span>Message passing</span></a></li>
+        <li><a href="#s5-1"><span class="n">5.1</span><span>Generating the labels</span></a></li>
+        <li><a href="#s5-2"><span class="n">5.2</span><span>From labels to weights</span></a></li>
+        <li><a href="#s5-3"><span class="n">5.3</span><span>RLAF &amp; GRPO</span></a></li>
       </ol></li>
-    <li><a href="#s5"><span class="n">05</span><span>What a GNN can tell apart</span></a>
+    <li><a href="#s6"><span class="n">06</span><span>What a GNN can tell apart</span></a>
       <ol class="sub">
-        <li><a href="#s5-1"><span class="n">5.1</span><span>1-WL colour refinement</span></a></li>
-        <li><a href="#s5-2"><span class="n">5.2</span><span>Mean, sum and multiset</span></a></li>
-        <li><a href="#s5-3"><span class="n">5.3</span><span>The check on real instances</span></a></li>
+        <li><a href="#s6-1"><span class="n">6.1</span><span>1-WL colour refinement</span></a></li>
+        <li><a href="#s6-2"><span class="n">6.2</span><span>Mean, sum and multiset</span></a></li>
+        <li><a href="#s6-3"><span class="n">6.3</span><span>The check on real instances</span></a></li>
       </ol></li>
-    <li><a href="#s6"><span class="n">06</span><span>Six contenders</span></a>
+    <li><a href="#s7"><span class="n">07</span><span>The design space: three axes</span></a>
       <ol class="sub">
-        <li><a href="#s6-1"><span class="n">6.1</span><span>GIN</span></a></li>
-        <li><a href="#s6-2"><span class="n">6.2</span><span>GPS</span></a></li>
-        <li><a href="#s6-3"><span class="n">6.3</span><span>XOR-aware graph</span></a></li>
-        <li><a href="#s6-4"><span class="n">6.4</span><span>Random features</span></a></li>
-        <li><a href="#s6-5"><span class="n">6.5</span><span>ANF graph</span></a></li>
+        <li><a href="#s7-1"><span class="n">7.1</span><span>Mean (the baseline)</span></a></li>
+        <li><a href="#s7-2"><span class="n">7.2</span><span>GIN</span></a></li>
+        <li><a href="#s7-3"><span class="n">7.3</span><span>GPS</span></a></li>
+        <li><a href="#s7-4"><span class="n">7.4</span><span>XOR-aware graph</span></a></li>
+        <li><a href="#s7-5"><span class="n">7.5</span><span>Random features</span></a></li>
+        <li><a href="#s7-6"><span class="n">7.6</span><span>ANF graph</span></a></li>
       </ol></li>
-    <li><a href="#s7"><span class="n">07</span><span>Training on UNSAT cores</span></a>
+    <li><a href="#s8"><span class="n">08</span><span>Results</span></a>
       <ol class="sub">
-        <li><a href="#s7-1"><span class="n">7.1</span><span>Generating the labels</span></a></li>
-        <li><a href="#s7-2"><span class="n">7.2</span><span>From labels to weights</span></a></li>
-        <li><a href="#s7-3"><span class="n">7.3</span><span>How RL is used</span></a></li>
+        <li><a href="#s8-1"><span class="n">8.1</span><span>Every model finds the core</span></a></li>
+        <li><a href="#s8-2"><span class="n">8.2</span><span>Prediction is not guidance</span></a></li>
+        <li><a href="#s8-3"><span class="n">8.3</span><span>Supervised vs. RLAF</span></a></li>
       </ol></li>
-    <li><a href="#s8"><span class="n">08</span><span>Results</span></a></li>
     <li><a href="#s9"><span class="n">09</span><span>What I learned</span></a></li>
     <li><a href="#refs"><span class="n">··</span><span>References</span></a></li>
   </ol>
@@ -222,10 +226,21 @@ footer{margin-top:48px;color:var(--muted);font-size:var(--s-1);font-family:var(-
 <main>
 <header class="top">
   <p class="byline">By Lily Xiong as part of the Stanford CS224W course project.</p>
-  <h1>Do More Expressive GNNs Guide SAT Solvers Better on Cryptanalysis Instances?</h1>
-  <div class="eyebrow">Abstract</div>
-  <p class="lede">A graph neural network can make a code-breaking SAT solver several times faster. I compared six GNN designs on instances of HiTag2, a symmetric stream cipher over \(\mathbb{F}_2\) used in the radio chips of many car keys. Before training any of them, a 14-second run of 1-WL colour refinement, a classic test of which nodes a GNN can tell apart (<a href="#s5-3">Part 5.3</a>), predicted that extra expressive power would not be what separates them.</p>
-  <p class="lede">That is what I found: nothing beat the plain mean GNN on the literal–clause (CNF) graph, which cut Glucose's decisions to 0.11× of plain on CRYPTO(20) and stayed the best guide on every harder set. The six designs vary two separate things. Three change the <b>GNN architecture</b> on the literal–clause (CNF) graph — sum aggregation (GIN), global attention (GPS), random node features — and two change the <b>source graph</b> fed to the network, building a different graph from the same instance: the XOR-aware graph and the ANF algebraic graph. Neither axis helped. Every model is measured between two fixed points: random weights already cut the solver's decisions to 0.23× of plain Glucose, and perfect core labels reach 0.16× (<a href="#s3">Part 3</a>).</p>
+  <h1>What Improves a SAT Solver Most on Cryptanalysis Instances — a More Expressive GNN, a Different Source Graph, or RLAF Training?</h1>
+  <div class="eyebrow">TL;DR</div>
+  <p class="lede">A graph neural network, trained with supervised learning or Reinforcement Learning from Algorithm Feedback (RLAF) <a class="cite" href="#r5">[5]</a>, can make a code-breaking SAT solver several times faster. I compared six GNN designs on instances of HiTag2, a symmetric stream cipher over \(\mathbb{F}_2\) used in the radio chips of many car keys. The six span three axes:</p>
+  <ul>
+    <li><b>The source graph</b> — the plain CNF literal–clause graph, an XOR-aware graph, or the cipher's ANF algebraic graph.</li>
+    <li><b>The GNN architecture</b> — mean, GIN, GPS, or random features.</li>
+    <li><b>The training scheme</b> — supervised learning on UNSAT-core labels, or RLAF reinforcement learning, with or without fine-tuning on harder instances.</li>
+  </ul>
+  <p class="lede"><b>Three findings, most important first:</b></p>
+  <ul>
+    <li><b>The training method mattered most.</b> An RLAF reinforcement-learning policy fine-tuned on harder instances was the best guide of all, cutting Glucose's decisions to <b>0.44× of plain on the hardest set, CRYPTO(10)</b>, and reaching 0.08× against supervised learning's 0.11× on CRYPTO(20) (<a href="#s8-3">Part 8.3</a>).</li>
+    <li><b>A more expressive GNN architecture did not help.</b> On the literal–clause (CNF) graph, sum aggregation (GIN), global attention (GPS) and random node features never beat the plain mean layer — and even under RL a GIN policy only matched the mean.</li>
+    <li><b>The source-graph representation did not help either.</b> Building a different graph from the same instance — the XOR-aware graph or the ANF algebraic graph — matched the mean layer but never beat it.</li>
+  </ul>
+  <p class="lede">Every model sits between two fixed points: random weights already cut the solver's decisions to 0.23× of plain Glucose, and perfect core labels reach 0.16× (<a href="#s4">Part 4</a>).</p>
   <div class="meta">Code: <a href="https://github.com/ThatLilyX/gnn-sat-crypto">GitHub</a> · Data: <a href="https://huggingface.co/datasets/lilyxiong624/gnn-sat-crypto-hitag2">Hugging Face</a> · Builds on RLAF: J. Tönshoff and M. Grohe, <a href="https://arxiv.org/abs/2505.16053"><i>Learning from Algorithm Feedback: One-Shot SAT Solver Guidance with GNNs</i></a> (ICLR 2026) <a class="cite" href="#r5">[5]</a></div>
   <div id="s0" class="opening">
   <div class="eyebrow">Part 0</div>
@@ -294,13 +309,226 @@ footer{margin-top:48px;color:var(--muted);font-size:var(--s-1);font-family:var(-
     <dt>Elliptic-curve signature</dt><dd>The private key is a number \(k\), the public key is the curve point \(Q = kP\); recovering \(k\) from \(Q\) is the elliptic-curve discrete logarithm problem. <span class="eg">e.g. Bitcoin uses the curve secp256k1, \(y^2 = x^3 + 7\).</span></dd>
     <dt>\(\mathbb{F}_2\)</dt><dd>The field with two elements \(\{0,1\}\), where addition is XOR. <span class="eg">e.g. \(1 + 1 = 0\), so \(x_1 \oplus x_2 = 1\) is a linear equation over \(\mathbb{F}_2\).</span></dd>
   </dl></div>
-  <p>This post lives in the right-hand panel. HiTag2 is a symmetric cipher over \(\mathbb{F}_2\), not a public-key scheme, and it was broken years ago <a class="cite" href="#r1">[1]</a>, so none of December's findings touch it. That makes it a safe, open place to study a question those findings make pressing: <b>how should a learning system read the algebraic structure of a cryptographic problem?</b> The labs' models found new mathematics. Here the AI does something humbler and fully reproducible. A graph neural network reads one instance of a code-breaking puzzle and tells a SAT solver where to look first. One of the six networks I compare is handed the cipher's XOR equations directly.</p>
+  <p>This post lives in the right-hand panel. HiTag2 is a symmetric cipher over \(\mathbb{F}_2\), not a public-key scheme, and it was broken years ago <a class="cite" href="#r1">[1]</a>, so none of December's findings touch it. That makes it a safe, open place to study a question those findings make pressing: <b>how should a learning system read the algebraic structure of a cryptographic problem?</b> The labs' models found new mathematics. Here the AI does something humbler and fully reproducible. A graph neural network reads one instance of a code-breaking puzzle and tells a SAT solver where to look first, so the solver cracks the instance faster. To find which design choice speeds it up most, I compare six such networks across three axes — different source-graph constructions, different GNN architectures, and different training methods (supervised learning vs. RLAF, with and without fine-tuning on harder instances).</p>
   </div>
 </header>
 
-<!-- ============ Background: RLAF ============ -->
-<section class="lesson" id="s0b">
-  <div class="eyebrow">Background</div>
+
+<!-- ============ 1 ============ -->
+<section class="lesson" id="s1">
+  <div class="eyebrow">Part 1</div>
+  <h2>A cipher as a logic puzzle</h2>
+  <p class="goal">Goal: know what one training instance is, and why all of them have no solution.</p>
+
+  <h3 id="s1-1">1.1 CNF, SAT, and ANF</h3>
+  <p>Many car keys hold a radio chip that proves to the car it is the right key. A widely used family of these chips runs a cipher called HiTag2, which was broken in a few minutes of computation <a class="cite" href="#r1">[1]</a>. One standard way to audit such a cipher is to write "find the secret key" as a huge logic puzzle and give it to a <dfn>SAT solver</dfn> <a class="cite" href="#r2">[2</a>, <a class="cite" href="#r3">3]</a>. The puzzle format is CNF.</p>
+  <div class="eq">\[
+  \varphi \;=\; \bigwedge_{j=1}^{m} \; \bigvee_{\ell \in C_j} \ell
+  \qquad\text{e.g.}\qquad
+  \varphi = \underbrace{(x_1 \lor \neg x_2)}_{C_1} \land \underbrace{(x_2 \lor x_3)}_{C_2} \land \underbrace{(\neg x_1 \lor \neg x_3)}_{C_3}
+  \]</div>
+  <div class="terms"><div class="tt">Terms used here</div><dl>
+    <dt>Literal</dt><dd>A variable \(x\) or its negation \(\neg x\). <span class="eg">e.g. \(\varphi\) has 3 variables and 6 literals.</span></dd>
+    <dt>Clause</dt><dd>An OR of literals; true when at least one of them is true. <span class="eg">e.g. \(C_1 = (x_1 \lor \neg x_2)\) fails only for \(x_1 = 0, x_2 = 1\).</span></dd>
+    <dt>CNF</dt><dd>Conjunctive normal form: an AND of clauses. <span class="eg">e.g. \(\varphi\) above.</span></dd>
+    <dt>SAT / UNSAT</dt><dd>Satisfiable if some assignment makes every clause true; unsatisfiable if none does. <span class="eg">e.g. \(\varphi\) is SAT with \((x_1,x_2,x_3) = (1,1,0)\); \((x) \land (\neg x)\) is UNSAT.</span></dd>
+    <dt>ANF</dt><dd>Algebraic normal form: a Boolean function as a XOR of ANDs of variables — a polynomial over \(\mathbb{F}_2\). A cipher is naturally written this way, before it is turned into CNF. <span class="eg">e.g. \(f = 1 \oplus x_1 \oplus x_2 x_3\).</span></dd>
+  </dl></div>
+  <p>CNF is the solver's language, but it is not the cipher's. HiTag2 is built from operations over \(\mathbb{F}_2\) — XORs, which are linear, and one small non-linear filter — so its natural description is <dfn>ANF</dfn>: a XOR of AND-monomials, a polynomial over \(\mathbb{F}_2\).</p>
+  <div class="eq">\[
+  f \;=\; \bigoplus_{S \subseteq \{1,\dots,n\}} a_S \prod_{i \in S} x_i
+  \qquad\text{e.g.}\qquad
+  f = 1 \oplus x_1 \oplus x_2 x_3 \oplus x_1 x_2 x_3
+  \]</div>
+  <p>Grain of Salt (below) <em>compiles</em> that algebra down to clauses, which scatters each equation across many clause nodes (<a href="#s1-3">Part 1.3</a>). A recurring question in this post is whether handing a GNN some of that lost algebra back — the XOR equations (<a href="#s7-4">Part 7.4</a>) or the cipher's equation graph (<a href="#s7-6">Part 7.6</a>) — helps it guide the solver.</p>
+  <p>I generate HiTag2 formulas with Grain of Salt <a class="cite" href="#r4">[4]</a>, an open-source tool that translates stream ciphers into CNF, with the same settings as RLAF. Each instance, <dfn>CRYPTO(n)</dfn>, encodes 56 observed keystream bits and fixes \(n\) of the secret bits. Fewer fixed bits mean a harder puzzle.</p>
+  <div class="tbl"><table>
+    <tr><th>Split</th><th>Family</th><th class="num">Instances</th><th class="num">Variables</th><th class="num">Clauses</th></tr>
+    <tr><td>Train</td><td>CRYPTO(22)</td><td class="num">4,000</td><td class="num">≈ 530</td><td class="num">≈ 8,400</td></tr>
+    <tr><td>Validation</td><td>CRYPTO(22)</td><td class="num">200</td><td class="num">≈ 530</td><td class="num">≈ 8,400</td></tr>
+    <tr><td>Test (harder)</td><td>CRYPTO(20)</td><td class="num">100</td><td class="num">≈ 534</td><td class="num">≈ 8,760</td></tr>
+  </table></div>
+
+  <h3 id="s1-2">1.2 Why every instance is UNSAT</h3>
+  <p>A <dfn>guess-and-determine</dfn> attack guesses some secret bits and asks the solver to work out the rest. Almost every guess is wrong, and a wrong guess yields a formula with no solution. The solver can only move on once it has <em>proved</em> that, by driving every branch of its search into a contradiction. The CRYPTO(n) instances are exactly these wrong-guess branches, so all of them are UNSAT, and a faster attack means shorter proofs.</p>
+  <div class="ex">
+    <p><b>Setup.</b> A toy cipher with a 3-bit key \(k\), and one observed output that forces \(k_1 \oplus k_2 = 1\) and \(k_3 = k_1\). The true key is \(101\).</p>
+    <ol class="steps">
+      <li>Guess \(k_1 = 0\). Then \(k_2 = 1\) and \(k_3 = 0\): a consistent branch; check it against more output.</li>
+      <li>Guess \(k_1 = 1\) but also \(k_3 = 0\). Then \(k_3 = k_1\) gives \(0 = 1\): <b>UNSAT</b>, proved in one step.</li>
+    </ol>
+    <p class="res">With 48 secret bits and \(n\) guessed, \(2^n - 1\) of the \(2^n\) guesses are wrong. Nearly all the attacker's solver time goes to proving UNSAT.</p>
+  </div>
+
+  <h3 id="s1-3">1.3 The XOR fingerprint</h3>
+  <p>Ciphers are full of XOR equations such as \(x_1 \oplus x_2 \oplus x_3 = 1\). CNF has no XOR, so a \(k\)-variable XOR becomes one clause per forbidden assignment:</p>
+  <div class="eq">\[
+  x_1 \oplus \cdots \oplus x_k = b \quad\longmapsto\quad 2^{k-1} \text{ clauses of width } k .
+  \]</div>
+  <div class="ex">
+    <p>\(x_1 \oplus x_2 \oplus x_3 = 1\) forbids the four even-parity assignments \(000, 011, 101, 110\), one clause each:</p>
+    \[ (x_1 \lor x_2 \lor x_3) \land (x_1 \lor \neg x_2 \lor \neg x_3) \land (\neg x_1 \lor x_2 \lor \neg x_3) \land (\neg x_1 \lor \neg x_2 \lor x_3) \]
+    <p class="res">One equation, four clause nodes, twelve edges in the graph of Part 2.</p>
+  </div>
+  <p>My detector finds 160–180 XORs per CRYPTO(20) instance, most of them over 7 variables, which is 64 clauses each.</p>
+  <figure class="fig">
+    <div class="stack" role="img" aria-label="Share of clauses: 68% from 7-variable XORs, 8% from smaller XORs, 23% other">
+      <div class="srow"><span class="nm">Clauses of a CRYPTO(20) instance<small>mean of 100, 8,760 clauses</small></span>
+        <div class="strk"><span style="width:68.2%;background:var(--xor)">68% · 7-var XORs</span><span style="width:8.5%;background:color-mix(in srgb,var(--xor) 50%,var(--surface))">8%</span><span class="idle" style="width:23.3%;background:var(--idle)">23% other</span></div></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--xor)"></i>7-variable XORs (93 × 64 clauses)</span><span><i style="background:color-mix(in srgb,var(--xor) 50%,var(--surface))"></i>XORs over 2–6 variables</span><span><i style="background:var(--idle)"></i>all other clauses</span></div>
+    <figcaption><b>Figure 3.</b> Three out of four clauses in a HiTag2 instance are pieces of XOR equations (77% in total). Source: my XOR detector on the 100 test instances. Image by author.</figcaption>
+  </figure>
+  <div class="lab" id="lab-xor">
+    <div class="lt">Try it · XOR width</div>
+    <label for="x-k">k = <b id="x-kv">7</b><input type="range" id="x-k" min="2" max="12" value="7"></label>
+    <div class="out" id="x-out"></div>
+  </div>
+  <div class="key"><p>A cipher's XOR equations are smeared across dozens of clause nodes each. Model 4 in Part 7 gives each XOR its own node.</p></div>
+</section>
+<section class="lesson" id="s2">
+  <div class="eyebrow">Part 2</div>
+  <h2>Where a GNN plugs into the solver</h2>
+  <p class="goal">Goal: see that the GNN's whole job is to output one number per variable.</p>
+
+  <h3 id="s2-1">2.1 How CDCL picks a variable</h3>
+  <p>Glucose <a class="cite" href="#r6">[6]</a>, the solver I use, is a <dfn>CDCL</dfn> (conflict-driven clause learning) solver. It loops: pick a variable and set it (a <dfn>decision</dfn>), propagate everything that choice forces, and on a contradiction, learn a new clause and backtrack. Which variable comes next is set by an activity score, <dfn>VSIDS</dfn> <a class="cite" href="#r7">[7]</a>: variables in recent conflicts get bumped up, and old bumps fade.</p>
+  <div class="terms"><div class="tt">Terms used here</div><dl>
+    <dt>Unit propagation</dt><dd>If all literals of a clause but one are false, the last one must be true. <span class="eg">e.g. after \(x_1 = 0\), \(C_1 = (x_1 \lor \neg x_2)\) forces \(x_2 = 0\).</span></dd>
+    <dt>Conflict</dt><dd>Propagation makes some clause false. The solver learns a clause that rules out the cause. <span class="eg">e.g. \(x_2 = 0\) then falsifies \(C_2 = (x_2 \lor x_3)\) if \(x_3 = 0\).</span></dd>
+    <dt>Decisions</dt><dd>The number of branching choices made before the solver finishes. I report it instead of seconds because it does not depend on the machine.</dd>
+  </dl></div>
+  <p>On an UNSAT formula the decision order sets how long the proof gets. A good order hits contradictions early; a bad one wanders.</p>
+
+  <h3 id="s2-2">2.2 One weight per variable</h3>
+  <p>RLAF's interface is small. The GNN outputs a weight \(w(x) > 0\) per variable, and a patched Glucose uses it twice:</p>
+  <div class="eq">\[
+  a_x \leftarrow w(x) \;\;\text{at the start}, \qquad
+  a_x \leftarrow a_x + w(x)\cdot \mathit{inc} \;\;\text{on every bump},
+  \]</div>
+  <p>where \(a_x\) is the VSIDS activity of \(x\) and \(\mathit{inc}\) the current bump size. The weights travel as one comment line in the solver's input file:</p>
+<pre><code>p cnf 529 8421
+c weight 1.0213 1.0187 0.9871 …     <span class="cm">← one w(x) per variable</span>
+1 -2 0
+…</code></pre>
+  <p>Compared with the other ways to put a GNN into SAT solving:</p>
+  <div class="tbl"><table>
+    <tr><th>Approach</th><th>GNN calls</th><th>Solver stays exact?</th><th>Example</th></tr>
+    <tr><td>GNN predicts SAT/UNSAT or an assignment</td><td>1</td><td>no solver</td><td>NeuroSAT <a class="cite" href="#r8">[8]</a></td></tr>
+    <tr><td>GNN replaces the branching heuristic</td><td>at every decision</td><td>yes, but slow</td><td>—</td></tr>
+    <tr class="hi"><td><b>GNN sets initial weights</b></td><td><b>1</b></td><td><b>yes</b></td><td>RLAF <a class="cite" href="#r5">[5]</a>, this post</td></tr>
+  </table></div>
+  <div class="key"><p>The solver stays complete and correct; bad weights can only slow it down. <b>Every model in this post is a different way to compute the numbers on the <code>c weight</code> line.</b></p></div>
+
+
+  <h3 id="s2-3">2.3 The literal–clause graph</h3>
+  <p>RLAF uses the <dfn>literal–clause graph</dfn> (LCG) from NeuroSAT <a class="cite" href="#r8">[8]</a>: one node per literal, one node per clause, an edge whenever a literal occurs in a clause, and a pairing between \(x\) and \(\neg x\).</p>
+  <figure class="fig">
+    <svg viewBox="0 0 650 230" role="img" aria-label="Literal-clause graph of phi">
+      <path d="M100,60L150,170M340,60L150,170M270,60L305,170M440,60L305,170M170,60L460,170M510,60L460,170" class="lnM"/>
+      <path d="M100,40Q135,4 170,40M270,40Q305,4 340,40M440,40Q475,4 510,40" class="lnM dash"/>
+      <circle cx="100" cy="60" r="19" class="lit"/><text x="100" y="60" class="c on">x1</text>
+      <circle cx="170" cy="60" r="19" class="lit"/><text x="170" y="60" class="c on">¬x1</text>
+      <circle cx="270" cy="60" r="19" class="lit"/><text x="270" y="60" class="c on">x2</text>
+      <circle cx="340" cy="60" r="19" class="lit"/><text x="340" y="60" class="c on">¬x2</text>
+      <circle cx="440" cy="60" r="19" class="lit"/><text x="440" y="60" class="c on">x3</text>
+      <circle cx="510" cy="60" r="19" class="lit"/><text x="510" y="60" class="c on">¬x3</text>
+      <rect x="132" y="152" width="36" height="36" class="cls"/><text x="150" y="170" class="c on">C1</text>
+      <rect x="287" y="152" width="36" height="36" class="cls"/><text x="305" y="170" class="c on">C2</text>
+      <rect x="442" y="152" width="36" height="36" class="cls"/><text x="460" y="170" class="c on">C3</text>
+      <text x="600" y="60" class="s lbl">literals</text><text x="600" y="170" class="s lbl">clauses</text>
+      <text x="305" y="214" class="c lbl">dashed arcs pair each literal with its negation</text>
+    </svg>
+    <figcaption><b>Figure 5.</b> The literal–clause graph of \(\varphi\). A real CRYPTO(20) instance has about 1,070 literal nodes and 8,760 clause nodes. Image by author.</figcaption>
+  </figure>
+  <div class="tbl"><table>
+    <tr><th>Graph for a CNF</th><th>Nodes</th><th>Keeps the sign of a literal?</th><th>Used by</th></tr>
+    <tr><td>Variable–clause graph</td><td>variables + clauses</td><td>only as an edge label</td><td>many SAT GNNs</td></tr>
+    <tr class="hi"><td><b>Literal–clause graph</b></td><td>literals + clauses</td><td>yes, as separate nodes</td><td>NeuroSAT, RLAF, models 1–3, 5</td></tr>
+    <tr><td>XOR-aware LCG</td><td>literals + clauses + XORs</td><td>yes</td><td>model 4 (Part 7)</td></tr>
+  </table></div>
+  <p>It is a <dfn>heterogeneous graph</dfn>: two node types with different roles. In PyTorch Geometric (PyG) <a class="cite" href="#r21">[21]</a> that is a <code>HeteroData</code> object:</p>
+<pre><code>def cnf_to_graph(clauses: list[list[int]], num_var: int) -> HeteroData:
+    lits = np.concatenate([np.asarray(c) for c in clauses])
+    cls = np.repeat(np.arange(len(clauses)), [len(c) for c in clauses])
+    lit_idx = 2 * (np.abs(lits) - 1) + (lits > 0)          <span class="cm"># ¬x -> 2(x-1), x -> 2(x-1)+1</span>
+    edge_index = coalesce(torch.tensor(np.stack([cls, lit_idx])))
+
+    data = HeteroData()
+    data["cls"].num_nodes, data["lit"].num_nodes = len(clauses), 2 * num_var
+    data["cls", "lit"].edge_index = edge_index              <span class="cm"># one edge per (clause, literal)</span>
+    data["cls"].x = torch.log1p(degree(edge_index[0], len(clauses))).unsqueeze(1)
+    data["lit"].x = torch.log1p(degree(edge_index[1], 2 * num_var)).unsqueeze(1)
+    return data</code></pre>
+  <p class="after">Two choices matter later. \(x\) and \(\neg x\) get neighbouring indices, so the negation pairing needs no edges: swapping each pair of rows maps every literal to its negation. And the only node feature is \(\log(1 + \deg)\): no variable IDs, no randomness. <b>The GNN sees nothing but the shape of the graph.</b></p>
+
+  <h3 id="s2-4">2.4 Message passing</h3>
+  <p>A <dfn>message-passing</dfn> GNN layer <a class="cite" href="#r9">[9]</a> updates every node from its neighbours: each neighbour sends its vector, an order-independent function (mean, sum) combines them, and an MLP turns the node's old vector plus that summary into its new one. On the LCG, RLAF's layer does this in two half-steps:</p>
+  <figure class="fig">
+    <svg viewBox="0 0 650 190" role="img" aria-label="Two half-steps of one message-passing layer">
+      <text x="160" y="14" class="c hd">half-step 1: clauses read literals</text>
+      <circle cx="105" cy="60" r="18" class="lit"/><text x="105" y="60" class="c on">x2</text>
+      <circle cx="215" cy="60" r="18" class="lit"/><text x="215" y="60" class="c on">x3</text>
+      <path d="M113,77L150,128M207,77L170,128" class="lnA" marker-end="url(#ahA)"/>
+      <rect x="142" y="132" width="36" height="36" class="cls"/><text x="160" y="150" class="c on">C2</text>
+      <text x="250" y="150" class="s lbl">mean</text>
+      <text x="490" y="14" class="c hd">half-step 2: literals read clauses</text>
+      <rect x="397" y="42" width="36" height="36" class="cls"/><text x="415" y="60" class="c on">C2</text>
+      <circle cx="575" cy="150" r="18" class="lit"/><text x="575" y="150" class="c on">¬x3</text>
+      <path d="M423,80L474,128" class="lnB" marker-end="url(#ahB)"/>
+      <path d="M555,150H508" class="lnM dash" marker-end="url(#ahM)"/>
+      <circle cx="490" cy="150" r="18" class="lit"/><text x="490" y="150" class="c on">x3</text>
+      <text x="530" y="60" class="c lbl">mean of its clauses</text><text x="533" y="176" class="c lbl">+ its negation</text>
+    </svg>
+    <figcaption><b>Figure 6.</b> One layer on \(\varphi\). First every clause averages its literals; then every literal averages its clauses and also reads its negation. Ten stacked layers let information travel ten hops. Image by author.</figcaption>
+  </figure>
+  <div class="eq">\[
+  \begin{aligned}
+  h_c &\leftarrow \mathrm{LN}\Big(h_c + \mathrm{MLP}_c\big[\,h_c \,\big\|\, \operatorname*{mean}_{\ell \in c} h_\ell \,\big]\Big)\\
+  h_\ell &\leftarrow \mathrm{LN}\Big(h_\ell + \mathrm{MLP}_\ell\big[\,h_\ell \,\big\|\, h_{\neg \ell} \,\big\|\, \operatorname*{mean}_{c \ni \ell} h_c \,\big]\Big)
+  \end{aligned}
+  \]</div>
+  <p>where \(h_c, h_\ell\) are clause and literal vectors, \(\|\) is concatenation and LN is LayerNorm. In PyG, a half-step is one <code>scatter</code> call:</p>
+<pre><code># coretask/layers.py — MeanLayer: two half-steps, mean aggregation, each residual + LayerNorm
+z_cls = self.mlp_cls(torch.cat([h_cls, to_clauses(h_lit, data, "mean")], -1))
+h_cls = self.norm_cls(h_cls + z_cls)                       <span class="cm"># clauses average their literals</span>
+z_lit = self.mlp_lit(torch.cat([h_lit, flip_lit_emb(h_lit, data), to_literals(h_cls, data, "mean")], -1))
+h_lit = self.norm_lit(h_lit + z_lit)                       <span class="cm"># literals average clauses, then read negation</span></code></pre>
+  <figure class="fig">
+    <svg viewBox="0 0 650 210" role="img" aria-label="The mean layer as an operation stack: a clause update then a literal update, each concatenate, MLP, residual add and LayerNorm">
+      <text x="10" y="18" class="s lbl">half-step 1 · clause update</text>
+      <rect x="8" y="30" width="190" height="48" rx="6" class="bxM"/>
+      <text x="103" y="49" class="c">hc ‖ mean(lits)</text><text x="103" y="66" class="c lbl">self + mean of its literals</text>
+      <path d="M198,54H222" class="ln" marker-end="url(#ah)"/>
+      <rect x="222" y="30" width="84" height="48" rx="6" class="bxA"/><text x="264" y="54" class="c">MLPc</text>
+      <path d="M306,54H330" class="ln" marker-end="url(#ah)"/>
+      <circle cx="348" cy="54" r="15" class="bx"/><text x="348" y="54" class="c">+</text>
+      <path d="M363,54H387" class="ln" marker-end="url(#ah)"/>
+      <rect x="387" y="30" width="58" height="48" rx="6" class="bx"/><text x="416" y="54" class="c">LN</text>
+      <path d="M445,54H483" class="ln" marker-end="url(#ah)"/>
+      <text x="492" y="54" class="s acc">hc</text>
+      <path d="M103,30Q226,4 346,33" class="lnM dash" marker-end="url(#ahM)"/>
+      <text x="10" y="128" class="s lbl">half-step 2 · literal update</text>
+      <rect x="8" y="140" width="236" height="48" rx="6" class="bxM"/>
+      <text x="126" y="159" class="c">hℓ ‖ h¬ℓ ‖ mean(cls)</text><text x="126" y="176" class="c lbl">self, negation, mean of its clauses</text>
+      <path d="M244,164H268" class="ln" marker-end="url(#ah)"/>
+      <rect x="268" y="140" width="84" height="48" rx="6" class="bxA"/><text x="310" y="164" class="c">MLPℓ</text>
+      <path d="M352,164H376" class="ln" marker-end="url(#ah)"/>
+      <circle cx="394" cy="164" r="15" class="bx"/><text x="394" y="164" class="c">+</text>
+      <path d="M409,164H433" class="ln" marker-end="url(#ah)"/>
+      <rect x="433" y="140" width="58" height="48" rx="6" class="bx"/><text x="462" y="164" class="c">LN</text>
+      <path d="M491,164H529" class="ln" marker-end="url(#ah)"/>
+      <text x="538" y="164" class="s acc">hℓ</text>
+      <path d="M126,140Q250,114 392,143" class="lnM dash" marker-end="url(#ahM)"/>
+      <path d="M492,66C520,96 300,112 214,138" class="lnM dash faint" marker-end="url(#ahM)"/>
+      <text x="300" y="106" class="c lbl">updated clauses feed the literal step</text>
+    </svg>
+    <figcaption><b>The mean layer as a stack.</b> Each half-step concatenates a node's own vector with the mean of its neighbours, passes it through a two-layer MLP, adds the input back (residual) and applies LayerNorm. The clause update runs first; its output feeds the literal update, which also reads each literal's negation. Image by author.</figcaption>
+  </figure>
+  <p class="after"><code>h_lit[lit]</code> copies each literal's vector onto every edge it touches, and <code>scatter</code> averages the copies per clause. <code>flip_lit_emb</code> swaps each \((\neg x, x)\) row pair. After the last layer, a small MLP reads each variable's two literal vectors \([h_{\neg x} \| h_x]\) and outputs one number.</p>
+</section>
+<section class="lesson" id="s3">
+  <div class="eyebrow">Part 3</div>
   <h2>The RLAF pipeline this post builds on</h2>
   <div class="pipeline" aria-label="The whole chain in one line">
     <span class="st">HiTag2 cipher</span><span class="ar">→</span><span class="st">CNF formula</span><span class="ar">→</span><span class="st">graph</span><span class="ar">→</span><span class="st">GNN</span><span class="ar">→</span><span class="st">weights w(x)</span><span class="ar">→</span><span class="st">Glucose</span><span class="ar">→</span><span class="st"># decisions</span>
@@ -335,126 +563,25 @@ footer{margin-top:48px;color:var(--muted);font-size:var(--s-1);font-family:var(-
     </svg>
     <figcaption><b>Figure 2.</b> The whole method on a three-clause formula. The formula becomes a graph, a GNN reads the graph once and gives every variable a weight (values illustrative), and an unmodified SAT solver uses the weights to decide what to try first. Image by author.</figcaption>
   </figure>
-  <p>Tönshoff and Grohe <a class="cite" href="#r5">[5]</a> recently showed, in <a href="https://arxiv.org/abs/2505.16053"><i>Learning from Algorithm Feedback: One-Shot SAT Solver Guidance with GNNs</i></a> (ICLR 2026), that this pipeline makes a SAT solver up to 7.7× faster on the HiTag2 car-key cipher. They used one GNN design: a NeuroSAT-style message-passing network on the literal–clause graph, with 10 layers of 256 channels, <b>mean</b> aggregation, node degrees as the only input features, residual two-layer MLP updates with LayerNorm, and a channel that passes each literal the embedding of its negation (Part 4). Graph ML offers many stronger designs: sum aggregation, graph transformers, random features, richer graphs. This post asks <b>whether a more powerful GNN makes a better guide</b>, and answers part of it before any training, with a 1968 graph algorithm.</p>
+  <p>Tönshoff and Grohe <a class="cite" href="#r5">[5]</a> recently showed, in <a href="https://arxiv.org/abs/2505.16053"><i>Learning from Algorithm Feedback: One-Shot SAT Solver Guidance with GNNs</i></a> (ICLR 2026), that this pipeline makes a SAT solver up to 7.7× faster on the HiTag2 car-key cipher. They used one GNN design: a NeuroSAT-style message-passing network on the literal–clause graph, with 10 layers of 256 channels, <b>mean</b> aggregation, node degrees as the only input features, residual two-layer MLP updates with LayerNorm, and a channel that passes each literal the embedding of its negation (Part 2). Graph ML offers many stronger designs: sum aggregation, graph transformers, random features, richer graphs.</p>
+  <p>This post asks <b>where the gain in a learned guide comes from</b> — a more expressive GNN architecture, a different source graph (the plain CNF graph vs. the XOR-aware or ANF algebraic graph), or the training scheme (supervised learning vs. RLAF, with or without fine-tuning on harder instances) — and answers part of the architecture question before any training, with a 1968 graph algorithm.</p>
 </section>
-
-<!-- ============ 1 ============ -->
-<section class="lesson" id="s1">
-  <div class="eyebrow">Part 1</div>
-  <h2>A cipher as a logic puzzle</h2>
-  <p class="goal">Goal: know what one training instance is, and why all of them have no solution.</p>
-
-  <h3 id="s1-1">1.1 CNF, SAT, and ANF</h3>
-  <p>Many car keys hold a radio chip that proves to the car it is the right key. A widely used family of these chips runs a cipher called HiTag2, which was broken in a few minutes of computation <a class="cite" href="#r1">[1]</a>. One standard way to audit such a cipher is to write "find the secret key" as a huge logic puzzle and give it to a <dfn>SAT solver</dfn> <a class="cite" href="#r2">[2</a>, <a class="cite" href="#r3">3]</a>. The puzzle format is CNF.</p>
-  <div class="eq">\[
-  \varphi \;=\; \bigwedge_{j=1}^{m} \; \bigvee_{\ell \in C_j} \ell
-  \qquad\text{e.g.}\qquad
-  \varphi = \underbrace{(x_1 \lor \neg x_2)}_{C_1} \land \underbrace{(x_2 \lor x_3)}_{C_2} \land \underbrace{(\neg x_1 \lor \neg x_3)}_{C_3}
-  \]</div>
-  <div class="terms"><div class="tt">Terms used here</div><dl>
-    <dt>Literal</dt><dd>A variable \(x\) or its negation \(\neg x\). <span class="eg">e.g. \(\varphi\) has 3 variables and 6 literals.</span></dd>
-    <dt>Clause</dt><dd>An OR of literals; true when at least one of them is true. <span class="eg">e.g. \(C_1 = (x_1 \lor \neg x_2)\) fails only for \(x_1 = 0, x_2 = 1\).</span></dd>
-    <dt>CNF</dt><dd>Conjunctive normal form: an AND of clauses. <span class="eg">e.g. \(\varphi\) above.</span></dd>
-    <dt>SAT / UNSAT</dt><dd>Satisfiable if some assignment makes every clause true; unsatisfiable if none does. <span class="eg">e.g. \(\varphi\) is SAT with \((x_1,x_2,x_3) = (1,1,0)\); \((x) \land (\neg x)\) is UNSAT.</span></dd>
-    <dt>ANF</dt><dd>Algebraic normal form: a Boolean function as a XOR of ANDs of variables — a polynomial over \(\mathbb{F}_2\). A cipher is naturally written this way, before it is turned into CNF. <span class="eg">e.g. \(f = 1 \oplus x_1 \oplus x_2 x_3\).</span></dd>
-  </dl></div>
-  <p>CNF is the solver's language, but it is not the cipher's. HiTag2 is built from operations over \(\mathbb{F}_2\) — XORs, which are linear, and one small non-linear filter — so its natural description is <dfn>ANF</dfn>: a XOR of AND-monomials. Grain of Salt (below) <em>compiles</em> that algebra down to clauses, which scatters each equation across many clause nodes (Part 1.3). A recurring question in this post is whether handing a GNN some of that lost algebra back — the XOR equations (Part 6.3) or the cipher's equation graph (Part 6.5) — helps it guide the solver.</p>
-  <p>I generate HiTag2 formulas with Grain of Salt <a class="cite" href="#r4">[4]</a>, an open-source tool that translates stream ciphers into CNF, with the same settings as RLAF. Each instance, <dfn>CRYPTO(n)</dfn>, encodes 56 observed keystream bits and fixes \(n\) of the secret bits <mark class="todo">CHECK: confirm the n fixed bits are key bits</mark>. Fewer fixed bits mean a harder puzzle.</p>
-  <div class="tbl"><table>
-    <tr><th>Split</th><th>Family</th><th class="num">Instances</th><th class="num">Variables</th><th class="num">Clauses</th></tr>
-    <tr><td>Train</td><td>CRYPTO(22)</td><td class="num">4,000</td><td class="num">≈ 530</td><td class="num">≈ 8,400</td></tr>
-    <tr><td>Validation</td><td>CRYPTO(22)</td><td class="num">200</td><td class="num">≈ 530</td><td class="num">≈ 8,400</td></tr>
-    <tr><td>Test (harder)</td><td>CRYPTO(20)</td><td class="num">100</td><td class="num">≈ 534</td><td class="num">≈ 8,760</td></tr>
-  </table></div>
-
-  <h3 id="s1-2">1.2 Why every instance is UNSAT</h3>
-  <p>A <dfn>guess-and-determine</dfn> attack guesses some secret bits and asks the solver to work out the rest. Almost every guess is wrong, and a wrong guess yields a formula with no solution. The solver can only move on once it has <em>proved</em> that, by driving every branch of its search into a contradiction. The CRYPTO(n) instances are exactly these wrong-guess branches, so all of them are UNSAT, and a faster attack means shorter proofs.</p>
-  <div class="ex">
-    <p><b>Setup.</b> A toy cipher with a 3-bit key \(k\), and one observed output that forces \(k_1 \oplus k_2 = 1\) and \(k_3 = k_1\). The true key is \(101\).</p>
-    <ol class="steps">
-      <li>Guess \(k_1 = 0\). Then \(k_2 = 1\) and \(k_3 = 0\): a consistent branch; check it against more output.</li>
-      <li>Guess \(k_1 = 1\) but also \(k_3 = 0\). Then \(k_3 = k_1\) gives \(0 = 1\): <b>UNSAT</b>, proved in one step.</li>
-    </ol>
-    <p class="res">With 48 secret bits and \(n\) guessed, \(2^n - 1\) of the \(2^n\) guesses are wrong. Nearly all the attacker's solver time goes to proving UNSAT.</p>
-  </div>
-
-  <h3 id="s1-3">1.3 The XOR fingerprint</h3>
-  <p>Ciphers are full of XOR equations such as \(x_1 \oplus x_2 \oplus x_3 = 1\). CNF has no XOR, so a \(k\)-variable XOR becomes one clause per forbidden assignment:</p>
-  <div class="eq">\[
-  x_1 \oplus \cdots \oplus x_k = b \quad\longmapsto\quad 2^{k-1} \text{ clauses of width } k .
-  \]</div>
-  <div class="ex">
-    <p>\(x_1 \oplus x_2 \oplus x_3 = 1\) forbids the four even-parity assignments \(000, 011, 101, 110\), one clause each:</p>
-    \[ (x_1 \lor x_2 \lor x_3) \land (x_1 \lor \neg x_2 \lor \neg x_3) \land (\neg x_1 \lor x_2 \lor \neg x_3) \land (\neg x_1 \lor \neg x_2 \lor x_3) \]
-    <p class="res">One equation, four clause nodes, twelve edges in the graph of Part 4.</p>
-  </div>
-  <p>My detector finds 160–180 XORs per CRYPTO(20) instance, most of them over 7 variables, which is 64 clauses each.</p>
-  <figure class="fig">
-    <div class="stack" role="img" aria-label="Share of clauses: 68% from 7-variable XORs, 8% from smaller XORs, 23% other">
-      <div class="srow"><span class="nm">Clauses of a CRYPTO(20) instance<small>mean of 100, 8,760 clauses</small></span>
-        <div class="strk"><span style="width:68.2%;background:var(--xor)">68% · 7-var XORs</span><span style="width:8.5%;background:color-mix(in srgb,var(--xor) 50%,var(--surface))">8%</span><span class="idle" style="width:23.3%;background:var(--idle)">23% other</span></div></div>
-    </div>
-    <div class="legend"><span><i style="background:var(--xor)"></i>7-variable XORs (93 × 64 clauses)</span><span><i style="background:color-mix(in srgb,var(--xor) 50%,var(--surface))"></i>XORs over 2–6 variables</span><span><i style="background:var(--idle)"></i>all other clauses</span></div>
-    <figcaption><b>Figure 3.</b> Three out of four clauses in a HiTag2 instance are pieces of XOR equations (77% in total). Source: my XOR detector on the 100 test instances. Image by author.</figcaption>
-  </figure>
-  <div class="lab" id="lab-xor">
-    <div class="lt">Try it · XOR width</div>
-    <label for="x-k">k = <b id="x-kv">7</b><input type="range" id="x-k" min="2" max="12" value="7"></label>
-    <div class="out" id="x-out"></div>
-  </div>
-  <div class="key"><p>A cipher's XOR equations are smeared across dozens of clause nodes each. Model 4 in Part 6 gives each XOR its own node.</p></div>
-</section>
-
-<!-- ============ 2 ============ -->
-<section class="lesson" id="s2">
-  <div class="eyebrow">Part 2</div>
-  <h2>Where a GNN plugs into the solver</h2>
-  <p class="goal">Goal: see that the GNN's whole job is to output one number per variable.</p>
-
-  <h3 id="s2-1">2.1 How CDCL picks a variable</h3>
-  <p>Glucose <a class="cite" href="#r6">[6]</a>, the solver I use, is a <dfn>CDCL</dfn> (conflict-driven clause learning) solver. It loops: pick a variable and set it (a <dfn>decision</dfn>), propagate everything that choice forces, and on a contradiction, learn a new clause and backtrack. Which variable comes next is set by an activity score, <dfn>VSIDS</dfn> <a class="cite" href="#r7">[7]</a>: variables in recent conflicts get bumped up, and old bumps fade.</p>
-  <div class="terms"><div class="tt">Terms used here</div><dl>
-    <dt>Unit propagation</dt><dd>If all literals of a clause but one are false, the last one must be true. <span class="eg">e.g. after \(x_1 = 0\), \(C_1 = (x_1 \lor \neg x_2)\) forces \(x_2 = 0\).</span></dd>
-    <dt>Conflict</dt><dd>Propagation makes some clause false. The solver learns a clause that rules out the cause. <span class="eg">e.g. \(x_2 = 0\) then falsifies \(C_2 = (x_2 \lor x_3)\) if \(x_3 = 0\).</span></dd>
-    <dt>Decisions</dt><dd>The number of branching choices made before the solver finishes. I report it instead of seconds because it does not depend on the machine.</dd>
-  </dl></div>
-  <p>On an UNSAT formula the decision order sets how long the proof gets. A good order hits contradictions early; a bad one wanders.</p>
-
-  <h3 id="s2-2">2.2 One weight per variable</h3>
-  <p>RLAF's interface is small. The GNN outputs a weight \(w(x) > 0\) per variable, and a patched Glucose uses it twice:</p>
-  <div class="eq">\[
-  a_x \leftarrow w(x) \;\;\text{at the start}, \qquad
-  a_x \leftarrow a_x + w(x)\cdot \mathit{inc} \;\;\text{on every bump},
-  \]</div>
-  <p>where \(a_x\) is the VSIDS activity of \(x\) and \(\mathit{inc}\) the current bump size. The weights travel as one comment line in the solver's input file:</p>
-<pre><code>p cnf 529 8421
-c weight 1.0213 1.0187 0.9871 …     <span class="cm">← one w(x) per variable</span>
-1 -2 0
-…</code></pre>
-  <p>Compared with the other ways to put a GNN into SAT solving:</p>
-  <div class="tbl"><table>
-    <tr><th>Approach</th><th>GNN calls</th><th>Solver stays exact?</th><th>Example</th></tr>
-    <tr><td>GNN predicts SAT/UNSAT or an assignment</td><td>1</td><td>no solver</td><td>NeuroSAT <a class="cite" href="#r8">[8]</a></td></tr>
-    <tr><td>GNN replaces the branching heuristic</td><td>at every decision</td><td>yes, but slow</td><td>—</td></tr>
-    <tr class="hi"><td><b>GNN sets initial weights</b></td><td><b>1</b></td><td><b>yes</b></td><td>RLAF <a class="cite" href="#r5">[5]</a>, this post</td></tr>
-  </table></div>
-  <div class="key"><p>The solver stays complete and correct; bad weights can only slow it down. <b>Every model in this post is a different way to compute the numbers on the <code>c weight</code> line.</b></p></div>
-</section>
-
-<!-- ============ 3 ============ -->
-<section class="lesson" id="s3">
-  <div class="eyebrow">Part 3</div>
-  <h2>Two baselines before training anything</h2>
+<section class="lesson" id="s4">
+  <div class="eyebrow">Part 4</div>
+  <h2>The data, and two baselines</h2>
   <p class="goal">Goal: find the floor a learned guide must beat, and the ceiling it can reach.</p>
 
-  <h3 id="s3-1">3.1 Random weights already help a lot</h3>
+  <h3 id="s4-1">4.1 The data</h3>
+  <p>Every number in this post is measured on HiTag2 <dfn>CRYPTO(n)</dfn> instances: a formula with \(n\) of the secret bits fixed, so a smaller \(n\) is harder. I train on <b>CRYPTO(22)</b> — 20,000 instances, plus 200 held out for validation — and test on five progressively harder sets, <b>CRYPTO(20), (18), (15), (12) and (10)</b>, 100 instances each. The supervised models also need a per-variable UNSAT-core label on each instance, cached next to its CNF (Part 5); the training, validation and CRYPTO(20) splits carry them. Everything is reproducible from the <a href="https://github.com/ThatLilyX/gnn-sat-crypto">GitHub repo</a>, and the instances — labels included — are published on <a href="https://huggingface.co/datasets/lilyxiong624/gnn-sat-crypto-hitag2">Hugging Face</a>.</p>
+
+  <h3 id="s4-2">4.2 Random weights already help a lot</h3>
   <p>I ran Glucose on RLAF's 100 CRYPTO(20) test instances. Plain Glucose needed 45,692 decisions on average, close to the 51,294 reported in the RLAF paper <a class="cite" href="#r5">[5]</a>. Feeding it <em>random</em> weights cut the median to 0.23× of that. So the bar for a learned guide is random weights, not the default order.</p>
 
-  <h3 id="s3-2">3.2 Perfect labels set a ceiling</h3>
-  <p>The GNNs in this post learn to predict which variables are in the instance's <dfn>UNSAT core</dfn> (Part 7). Before training, I gave Glucose the <em>true</em> core labels as weights. The median dropped to 0.16×, and the true labels beat random weights on 95 of 100 instances. Pushing core variables <em>last</em> instead raised it to 0.56×, so the signal is real.</p>
+  <h3 id="s4-3">4.3 Perfect labels set a ceiling</h3>
+  <p>The GNNs in this post learn to predict which variables are in the instance's <dfn>UNSAT core</dfn> (Part 5). Before training, I gave Glucose the <em>true</em> core labels as weights. The median dropped to 0.16×, and the true labels beat random weights on 95 of 100 instances. Pushing core variables <em>last</em> instead raised it to 0.56×, so the signal is real.</p>
   <figure class="fig">
     <svg id="fig-base" viewBox="0 0 650 300" role="img" aria-label="Per-instance decision ratios for five configurations"></svg>
-    <figcaption><b>Figure 4.</b> Each dot is one CRYPTO(20) test instance (mean over 3 solver seeds), relative to plain Glucose on a log scale; the bar and number give the median. Perfect core labels beat random weights only when ties are broken at random. Source: <code>logs/oracle_core_test20.csv</code>. Image by author. <mark class="todo">REVIEW: oracle numbers approved?</mark></figcaption>
+    <figcaption><b>Figure 4.</b> Each dot is one CRYPTO(20) test instance (mean over 3 solver seeds), relative to plain Glucose on a log scale; the bar and number give the median. Perfect core labels beat random weights only when ties are broken at random. Source: <code>logs/oracle_core_test20.csv</code>. Image by author.</figcaption>
   </figure>
   <p>One detail mattered more than I expected: <b>ties</b>. The true labels are 0 or 1, so hundreds of variables share each weight, and the solver breaks ties by variable index.</p>
   <div class="ex">
@@ -467,122 +594,103 @@ c weight 1.0213 1.0187 0.9871 …     <span class="cm">← one w(x) per variable
   </div>
   <div class="key"><p>A guide's job is to <b>rank</b> variables. Anything that leaks the original numbering into the ranking hurts, so every model below is scored with random tie-breaking, between the random-weights floor (0.23×) and the perfect-label ceiling (0.16×).</p></div>
 </section>
-
-<!-- ============ 4 ============ -->
-<section class="lesson" id="s4">
-  <div class="eyebrow">Part 4</div>
-  <h2>Turning a formula into a graph</h2>
-  <p class="goal">Goal: build the graph every model reads, and the basic layer that reads it.</p>
-
-  <h3 id="s4-1">4.1 The literal–clause graph</h3>
-  <p>RLAF uses the <dfn>literal–clause graph</dfn> (LCG) from NeuroSAT <a class="cite" href="#r8">[8]</a>: one node per literal, one node per clause, an edge whenever a literal occurs in a clause, and a pairing between \(x\) and \(\neg x\).</p>
-  <figure class="fig">
-    <svg viewBox="0 0 650 230" role="img" aria-label="Literal-clause graph of phi">
-      <path d="M100,60L150,170M340,60L150,170M270,60L305,170M440,60L305,170M170,60L460,170M510,60L460,170" class="lnM"/>
-      <path d="M100,40Q135,4 170,40M270,40Q305,4 340,40M440,40Q475,4 510,40" class="lnM dash"/>
-      <circle cx="100" cy="60" r="19" class="lit"/><text x="100" y="60" class="c on">x1</text>
-      <circle cx="170" cy="60" r="19" class="lit"/><text x="170" y="60" class="c on">¬x1</text>
-      <circle cx="270" cy="60" r="19" class="lit"/><text x="270" y="60" class="c on">x2</text>
-      <circle cx="340" cy="60" r="19" class="lit"/><text x="340" y="60" class="c on">¬x2</text>
-      <circle cx="440" cy="60" r="19" class="lit"/><text x="440" y="60" class="c on">x3</text>
-      <circle cx="510" cy="60" r="19" class="lit"/><text x="510" y="60" class="c on">¬x3</text>
-      <rect x="132" y="152" width="36" height="36" class="cls"/><text x="150" y="170" class="c on">C1</text>
-      <rect x="287" y="152" width="36" height="36" class="cls"/><text x="305" y="170" class="c on">C2</text>
-      <rect x="442" y="152" width="36" height="36" class="cls"/><text x="460" y="170" class="c on">C3</text>
-      <text x="600" y="60" class="s lbl">literals</text><text x="600" y="170" class="s lbl">clauses</text>
-      <text x="305" y="214" class="c lbl">dashed arcs pair each literal with its negation</text>
-    </svg>
-    <figcaption><b>Figure 5.</b> The literal–clause graph of \(\varphi\). A real CRYPTO(20) instance has about 1,070 literal nodes and 8,760 clause nodes. Image by author.</figcaption>
-  </figure>
-  <div class="tbl"><table>
-    <tr><th>Graph for a CNF</th><th>Nodes</th><th>Keeps the sign of a literal?</th><th>Used by</th></tr>
-    <tr><td>Variable–clause graph</td><td>variables + clauses</td><td>only as an edge label</td><td>many SAT GNNs</td></tr>
-    <tr class="hi"><td><b>Literal–clause graph</b></td><td>literals + clauses</td><td>yes, as separate nodes</td><td>NeuroSAT, RLAF, models 1–3, 5</td></tr>
-    <tr><td>XOR-aware LCG</td><td>literals + clauses + XORs</td><td>yes</td><td>model 4 (Part 6)</td></tr>
-  </table></div>
-  <p>It is a <dfn>heterogeneous graph</dfn>: two node types with different roles. In PyTorch Geometric (PyG) <a class="cite" href="#r21">[21]</a> that is a <code>HeteroData</code> object:</p>
-<pre><code>def cnf_to_graph(clauses: list[list[int]], num_var: int) -> HeteroData:
-    lits = np.concatenate([np.asarray(c) for c in clauses])
-    cls = np.repeat(np.arange(len(clauses)), [len(c) for c in clauses])
-    lit_idx = 2 * (np.abs(lits) - 1) + (lits > 0)          <span class="cm"># ¬x -> 2(x-1), x -> 2(x-1)+1</span>
-    edge_index = coalesce(torch.tensor(np.stack([cls, lit_idx])))
-
-    data = HeteroData()
-    data["cls"].num_nodes, data["lit"].num_nodes = len(clauses), 2 * num_var
-    data["cls", "lit"].edge_index = edge_index              <span class="cm"># one edge per (clause, literal)</span>
-    data["cls"].x = torch.log1p(degree(edge_index[0], len(clauses))).unsqueeze(1)
-    data["lit"].x = torch.log1p(degree(edge_index[1], 2 * num_var)).unsqueeze(1)
-    return data</code></pre>
-  <p class="after">Two choices matter later. \(x\) and \(\neg x\) get neighbouring indices, so the negation pairing needs no edges: swapping each pair of rows maps every literal to its negation. And the only node feature is \(\log(1 + \deg)\): no variable IDs, no randomness. <b>The GNN sees nothing but the shape of the graph.</b></p>
-
-  <h3 id="s4-2">4.2 Message passing</h3>
-  <p>A <dfn>message-passing</dfn> GNN layer <a class="cite" href="#r9">[9]</a> updates every node from its neighbours: each neighbour sends its vector, an order-independent function (mean, sum) combines them, and an MLP turns the node's old vector plus that summary into its new one. On the LCG, RLAF's layer does this in two half-steps:</p>
-  <figure class="fig">
-    <svg viewBox="0 0 650 190" role="img" aria-label="Two half-steps of one message-passing layer">
-      <text x="160" y="14" class="c hd">half-step 1: clauses read literals</text>
-      <circle cx="105" cy="60" r="18" class="lit"/><text x="105" y="60" class="c on">x2</text>
-      <circle cx="215" cy="60" r="18" class="lit"/><text x="215" y="60" class="c on">x3</text>
-      <path d="M113,77L150,128M207,77L170,128" class="lnA" marker-end="url(#ahA)"/>
-      <rect x="142" y="132" width="36" height="36" class="cls"/><text x="160" y="150" class="c on">C2</text>
-      <text x="250" y="150" class="s lbl">mean</text>
-      <text x="490" y="14" class="c hd">half-step 2: literals read clauses</text>
-      <rect x="397" y="42" width="36" height="36" class="cls"/><text x="415" y="60" class="c on">C2</text>
-      <circle cx="575" cy="150" r="18" class="lit"/><text x="575" y="150" class="c on">¬x3</text>
-      <path d="M423,80L474,128" class="lnB" marker-end="url(#ahB)"/>
-      <path d="M555,150H508" class="lnM dash" marker-end="url(#ahM)"/>
-      <circle cx="490" cy="150" r="18" class="lit"/><text x="490" y="150" class="c on">x3</text>
-      <text x="530" y="60" class="c lbl">mean of its clauses</text><text x="533" y="176" class="c lbl">+ its negation</text>
-    </svg>
-    <figcaption><b>Figure 6.</b> One layer on \(\varphi\). First every clause averages its literals; then every literal averages its clauses and also reads its negation. Ten stacked layers let information travel ten hops. Image by author.</figcaption>
-  </figure>
-  <div class="eq">\[
-  \begin{aligned}
-  h_c &\leftarrow \mathrm{LN}\Big(h_c + \mathrm{MLP}_c\big[\,h_c \,\big\|\, \operatorname*{mean}_{\ell \in c} h_\ell \,\big]\Big)\\
-  h_\ell &\leftarrow \mathrm{LN}\Big(h_\ell + \mathrm{MLP}_\ell\big[\,h_\ell \,\big\|\, h_{\neg \ell} \,\big\|\, \operatorname*{mean}_{c \ni \ell} h_c \,\big]\Big)
-  \end{aligned}
-  \]</div>
-  <p>where \(h_c, h_\ell\) are clause and literal vectors, \(\|\) is concatenation and LN is LayerNorm. In PyG, a half-step is one <code>scatter</code> call:</p>
-  <figure class="fig">
-    <svg viewBox="0 0 650 210" role="img" aria-label="The mean layer as an operation stack: a clause update then a literal update, each concatenate, MLP, residual add and LayerNorm">
-      <text x="10" y="18" class="s lbl">half-step 1 · clause update</text>
-      <rect x="8" y="30" width="190" height="48" rx="6" class="bxM"/>
-      <text x="103" y="49" class="c">hc ‖ mean(lits)</text><text x="103" y="66" class="c lbl">self + mean of its literals</text>
-      <path d="M198,54H222" class="ln" marker-end="url(#ah)"/>
-      <rect x="222" y="30" width="84" height="48" rx="6" class="bxA"/><text x="264" y="54" class="c">MLPc</text>
-      <path d="M306,54H330" class="ln" marker-end="url(#ah)"/>
-      <circle cx="348" cy="54" r="15" class="bx"/><text x="348" y="54" class="c">+</text>
-      <path d="M363,54H387" class="ln" marker-end="url(#ah)"/>
-      <rect x="387" y="30" width="58" height="48" rx="6" class="bx"/><text x="416" y="54" class="c">LN</text>
-      <path d="M445,54H483" class="ln" marker-end="url(#ah)"/>
-      <text x="492" y="54" class="s acc">hc</text>
-      <path d="M103,30Q226,4 346,33" class="lnM dash" marker-end="url(#ahM)"/>
-      <text x="10" y="128" class="s lbl">half-step 2 · literal update</text>
-      <rect x="8" y="140" width="236" height="48" rx="6" class="bxM"/>
-      <text x="126" y="159" class="c">hℓ ‖ h¬ℓ ‖ mean(cls)</text><text x="126" y="176" class="c lbl">self, negation, mean of its clauses</text>
-      <path d="M244,164H268" class="ln" marker-end="url(#ah)"/>
-      <rect x="268" y="140" width="84" height="48" rx="6" class="bxA"/><text x="310" y="164" class="c">MLPℓ</text>
-      <path d="M352,164H376" class="ln" marker-end="url(#ah)"/>
-      <circle cx="394" cy="164" r="15" class="bx"/><text x="394" y="164" class="c">+</text>
-      <path d="M409,164H433" class="ln" marker-end="url(#ah)"/>
-      <rect x="433" y="140" width="58" height="48" rx="6" class="bx"/><text x="462" y="164" class="c">LN</text>
-      <path d="M491,164H529" class="ln" marker-end="url(#ah)"/>
-      <text x="538" y="164" class="s acc">hℓ</text>
-      <path d="M126,140Q250,114 392,143" class="lnM dash" marker-end="url(#ahM)"/>
-      <path d="M492,66C520,96 300,112 214,138" class="lnM dash faint" marker-end="url(#ahM)"/>
-      <text x="300" y="106" class="c lbl">updated clauses feed the literal step</text>
-    </svg>
-    <figcaption><b>The mean layer as a stack.</b> Each half-step concatenates a node's own vector with the mean of its neighbours, passes it through a two-layer MLP, adds the input back (residual) and applies LayerNorm. The clause update runs first; its output feeds the literal update, which also reads each literal's negation. Image by author.</figcaption>
-  </figure>
-  <p class="after"><code>h_lit[lit]</code> copies each literal's vector onto every edge it touches, and <code>scatter</code> averages the copies per clause. <code>flip_lit_emb</code> swaps each \((\neg x, x)\) row pair. After the last layer, a small MLP reads each variable's two literal vectors \([h_{\neg x} \| h_x]\) and outputs one number.</p>
-</section>
-
-<!-- ============ 5 ============ -->
 <section class="lesson" id="s5">
   <div class="eyebrow">Part 5</div>
+  <h2>Training on UNSAT cores</h2>
+  <p class="goal">Goal: a cheap supervised signal that lets six designs be compared on a student budget.</p>
+  <p>RLAF trains with reinforcement learning, rewarding fewer solver decisions; that needs thousands of solver calls per step and 24–48 hours on an H100 <a class="cite" href="#r5">[5]</a>. Most of this post trains on a cheap supervised target instead; <a href="#s5-3">5.3</a> returns to RLAF itself, with and without fine-tuning on harder instances.</p>
+  <div class="tbl"><table>
+    <tr><th></th><th>RLAF</th><th>This post</th></tr>
+    <tr><td>Signal</td><td>solver decisions (reward)</td><td>UNSAT-core membership (label)</td></tr>
+    <tr><td>Solver calls during training</td><td>thousands per step</td><td>none (labels computed once)</td></tr>
+    <tr><td>Loss</td><td>policy gradient (GRPO)</td><td>binary cross-entropy</td></tr>
+    <tr><td>Cost per model</td><td>24–48 GPU-hours</td><td>~18 GPU-minutes</td></tr>
+  </table></div>
+  <div class="terms"><div class="tt">Terms used here</div><dl>
+    <dt>UNSAT core</dt><dd>A subset of the clauses that is already unsatisfiable on its own. <span class="eg">e.g. in Figure 11, \(C_1\)–\(C_4\).</span></dd>
+    <dt>Core variable</dt><dd>A variable that occurs in a core clause. Branching on these first tends to give short proofs <a class="cite" href="#r18">[18]</a>.</dd>
+    <dt>DRAT proof</dt><dd>A log of the clauses a solver learned, which a checker can replay. <span class="eg">e.g. drat-trim <a class="cite" href="#r20">[20]</a> reports which original clauses the proof used: a core.</span></dd>
+  </dl></div>
+
+  <h3 id="s5-1">5.1 Generating the labels</h3>
+  <p>The target is computed once per instance, offline, with no neural network in the loop:</p>
+  <ol>
+    <li><b>Prove it.</b> Run CaDiCaL <a class="cite" href="#r19">[19]</a>, a complete SAT solver, on the UNSAT instance. On its way to the contradiction it emits a <dfn>DRAT proof</dfn> — the ordered log of the clauses it learned.</li>
+    <li><b>Extract the core.</b> drat-trim <a class="cite" href="#r20">[20]</a> replays that proof and reports which of the <em>original</em> clauses the proof actually used. That subset is an UNSAT core: unsatisfiable on its own.</li>
+    <li><b>Label the variables.</b> A variable gets \(y_x = 1\) if it occurs in any core clause, and \(0\) otherwise. These 0/1 labels are the supervised target (Figure 11).</li>
+  </ol>
+  <figure class="fig">
+    <svg viewBox="0 0 650 240" role="img" aria-label="Core labels on a five-clause UNSAT formula">
+      <g id="corefig"></g>
+    </svg>
+    <figcaption><b>Figure 11.</b> \((x_1 \lor x_2)(x_1 \lor \neg x_2)(\neg x_1 \lor x_3)(\neg x_1 \lor \neg x_3)(x_3 \lor x_4)\). \(C_1, C_2\) force \(x_1\); \(C_3, C_4\) force \(\neg x_1\); so \(C_1\)–\(C_4\) are a core. \(x_4\) appears only in \(C_5\) and gets label 0. Image by author.</figcaption>
+  </figure>
+  <p>38% of variables are in the core on the CRYPTO(22) training set and 44% on the CRYPTO(20) test set, so the labels are informative rather than almost-all-one or almost-all-zero. Labelling 4,300 instances took under a minute on a laptop; I dropped 4 degenerate instances whose cores had 6 or fewer variables. Because the labels are precomputed, <b>the GNN never calls the solver while it trains</b> — the whole cost of the signal is paid once, up front.</p>
+
+  <h3 id="s5-2">5.2 From labels to weights</h3>
+  <p>Each model learns to predict core membership with a binary cross-entropy loss, and its per-variable output \(z_x\) becomes the solver's weight:</p>
+  <div class="eq">\[
+  \begin{aligned}
+  \mathcal{L} &= -\frac{1}{|V|} \sum_{x \in V} \Big[ y_x \log \sigma(z_x) + (1 - y_x) \log\big(1 - \sigma(z_x)\big) \Big]\\
+  w(x) &= 1 + \alpha\, \sigma(z_x)
+  \end{aligned}
+  \]</div>
+  <p>where \(z_x\) is the model's output for variable \(x\), \(\sigma\) the sigmoid, and \(\alpha\) sets how strongly the solver follows the ranking, tuned on validation <a class="cite" href="#r5">[5]</a>. I chose a single \(\alpha = 30\) for every model on the 200 validation instances; the decision-ratio curve is flat above about 10, and at \(\alpha = 30\) all architectures sit within 0.086–0.092× there. (This is far above RLAF's best scale of 0.01: a 0/1-ish target wants a large gap between likely-core and unlikely-core variables, so that above ~10 the weights act as a pure ranking.)</p>
+  <figure class="fig">
+    <svg viewBox="0 0 650 300" role="img" aria-label="Mean decision ratio falls from 0.121x at alpha 0.003 to 0.088x at alpha 30, flattening above alpha 10">
+      <line class="grid" x1="70" y1="208" x2="620" y2="208"/>
+      <line class="grid" x1="70" y1="166" x2="620" y2="166"/>
+      <line class="grid" x1="70" y1="124" x2="620" y2="124"/>
+      <line class="grid" x1="70" y1="82" x2="620" y2="82"/>
+      <text class="e lbl" x="60" y="208">0.09×</text>
+      <text class="e lbl" x="60" y="166">0.10×</text>
+      <text class="e lbl" x="60" y="124">0.11×</text>
+      <text class="e lbl" x="60" y="82">0.12×</text>
+      <path class="lnM dash" d="M554,66V250"/>
+      <text class="c lbl" x="587" y="58">flat above α ≈ 10</text>
+      <polyline class="lnA" fill="none" points="70,78 142,128 208,149 279,162 345,170 417,191 483,200 554,212 620,216"/>
+      <circle class="lit" cx="70" cy="78" r="4"/>
+      <circle class="lit" cx="142" cy="128" r="4"/>
+      <circle class="lit" cx="208" cy="149" r="4"/>
+      <circle class="lit" cx="279" cy="162" r="4"/>
+      <circle class="lit" cx="345" cy="170" r="4"/>
+      <circle class="lit" cx="417" cy="191" r="4"/>
+      <circle class="lit" cx="483" cy="200" r="4"/>
+      <circle class="lit" cx="554" cy="212" r="4"/>
+      <circle class="lit" cx="620" cy="216" r="5.5"/>
+      <text class="e acc" x="612" y="234">chosen: α = 30, 0.088×</text>
+      <text class="s acc" x="80" y="74">0.121×</text>
+      <text class="c" x="70" y="270">0.003</text>
+      <text class="c" x="142" y="270">0.01</text>
+      <text class="c" x="208" y="270">0.03</text>
+      <text class="c" x="279" y="270">0.1</text>
+      <text class="c" x="345" y="270">0.3</text>
+      <text class="c" x="417" y="270">1</text>
+      <text class="c" x="483" y="270">3</text>
+      <text class="c" x="554" y="270">10</text>
+      <text class="c" x="620" y="270">30</text>
+      <text class="c lbl" x="345" y="292">α in w = 1 + α·σ(z_x) (log scale)</text>
+    </svg>
+    <figcaption><b>Figure 12.</b> Mean decisions vs plain Glucose on the 200 CRYPTO(22) validation instances, averaged over all 15 supervised models, as the weight scale \(\alpha\) grows. The ratio keeps dropping to \(\alpha = 30\) and flattens above about 10, so one \(\alpha = 30\) serves every model. Source: <code>results/alpha_val22/alpha_choice.md</code>. Image by author.</figcaption>
+  </figure>
+<pre><code>for batch in loader:
+    with torch.autocast(device_type="cuda"):
+        loss = F.binary_cross_entropy_with_logits(model(batch).float(), batch["var"].y)
+    opt.zero_grad(set_to_none=True)
+    scaler.scale(loss).backward()
+    ...</code></pre>
+  <p class="after">Every model is trained with 3 seeds on 4,000 CRYPTO(22) instances, selected on 200 validation instances, and tested on the 100 harder CRYPTO(20) instances. Each has 128-dimensional embeddings and 6 message-passing layers, trained with AdamW (learning rate \(3\times10^{-4}\), one-cycle schedule) for 20 epochs on a spot NVIDIA L4 — about 18 minutes and well under a dollar per model, so all 18 runs (six designs × three seeds) finished in an evening.</p>
+
+  <h3 id="s5-3">5.3 RLAF: reinforcement learning, with and without fine-tuning</h3>
+  <p>The supervised target above is a <em>proxy</em>; RLAF optimises the solver directly. The GNN defines a <dfn>policy</dfn> that proposes the weights \(w(x)\), and the reward is the (negative) number of decisions Glucose takes when it runs with them — so the thing being optimised is exactly the thing we care about. Because that reward comes from running the solver rather than from a fixed label, the update is a <dfn>group-relative policy gradient</dfn> (GRPO): for each instance it samples several weightings from the policy, runs the solver on each, and pushes the policy toward the weightings that cut decisions most, using the group's own mean reward as the baseline — no separate value network. It is the stronger signal, but an expensive one: thousands of solver calls per training step, and 24–48 GPU-hours per model against the ~18 minutes of the supervised proxy.</p>
+  <p>I run it two ways. <b>Plain RLAF</b> trains a policy from scratch on CRYPTO(22) with this objective, on the mean and GIN backbones. <b>Fine-tuned RLAF</b> continues GRPO from the trained mean policy on harder CRYPTO(15) instances. <a href="#s8-3">Part 8.3</a> reports both — a short 200-iteration run each — as a check on how much the cheap proxy gives up; the fine-tuned policy turns out to be the best guide of all on the hardest sets.</p>
+</section>
+<section class="lesson" id="s6">
+  <div class="eyebrow">Part 6</div>
   <h2>What a message-passing GNN can tell apart</h2>
   <p class="goal">Goal: test, before training, whether a more expressive GNN could see anything the basic one cannot.</p>
 
-  <h3 id="s5-1">5.1 1-WL colour refinement</h3>
+  <h3 id="s6-1">6.1 1-WL colour refinement</h3>
   <p>The standard yardstick is <dfn>1-WL</dfn>, the Weisfeiler–Leman colour refinement <a class="cite" href="#r10">[10]</a>. Colour every node by its type. Each round, give each node a new colour determined by its current colour and the multiset of its neighbours' colours. Stop when no colour class splits.</p>
   <div class="eq">\[
   \chi^{(t+1)}(v) = \operatorname{HASH}\Big(\chi^{(t)}(v),\; \{\!\{\, \chi^{(t)}(u) : u \in N(v) \,\}\!\}\Big)
@@ -605,7 +713,7 @@ c weight 1.0213 1.0187 0.9871 …     <span class="cm">← one w(x) per variable
     <p class="res">\(x_1\) and \(x_2\) end with the same colour, and correctly so: swapping them leaves ψ unchanged. No GNN that ignores variable names could, or should, give them different weights.</p>
   </div>
 
-  <h3 id="s5-2">5.2 Mean, sum and multiset</h3>
+  <h3 id="s6-2">6.2 Mean, sum and multiset</h3>
   <p>1-WL uses the full multiset; RLAF's layer uses the mean, which only sees proportions.</p>
   <div class="tbl"><table>
     <tr><th>Aggregator</th><th>Sees</th><th>Neighbours {a, a} vs {a, a, a, a}</th><th>Matches 1-WL?</th></tr>
@@ -616,8 +724,8 @@ c weight 1.0213 1.0187 0.9871 …     <span class="cm">← one w(x) per variable
   </table></div>
   <p>Each node's input already holds \(\log(1+\deg)\), and degree times proportions gives back the counts. <b>So on these inputs, the mean GNN can match 1-WL.</b></p>
 
-  <h3 id="s5-3">5.3 The check on real instances</h3>
-  <p>I ran 1-WL on all 300 validation and test instances (200 + 100). The whole run took 14 seconds.</p>
+  <h3 id="s6-3">6.3 The check on real instances</h3>
+  <p>Does the theory bite here? I ran 1-WL on all 300 validation and test instances (200 + 100) — 14 seconds in all — and sorted every variable by what the refinement does with it. Call a variable <b>separated</b> if it ends with a colour no other variable shares, so the GNN <em>can</em> give it its own weight, and <b>tied</b> if it shares its final colour with another, so the GNN <em>must</em> weight them the same. Figure 7 reads off two numbers per set: the share of variables 1-WL separates, and — the one that actually matters — the share of <em>branchable</em> variables (the ones the solver ever has to choose) that are tied.</p>
   <figure class="fig">
     <div class="stack" role="img" aria-label="Share of variables by 1-WL outcome">
       <div class="srow"><span class="nm">Validation, CRYPTO(22)<small>200 instances</small></span>
@@ -637,23 +745,31 @@ c weight 1.0213 1.0187 0.9871 …     <span class="cm">← one w(x) per variable
   </ul>
   <div class="key"><p><b>Prediction.</b> On HiTag2, a GNN "more expressive than 1-WL" cannot distinguish any variable that matters. If GIN, a transformer or random features win, the gain comes from elsewhere: an easier-to-learn aggregation, long-range information flow, or a better graph. The comparison measures which architecture <em>learns</em> a good ranking, not which one <em>can represent</em> it.</p></div>
 </section>
-
-<!-- ============ 6 ============ -->
-<section class="lesson" id="s6">
-  <div class="eyebrow">Part 6</div>
-  <h2>Six contenders</h2>
-  <p class="goal">Goal: know what single idea each design adds to the mean layer.</p>
-  <p>All six share the input encoder, output head, data, labels and budget. Each swaps in one idea.</p>
-  <p>The six sit on a grid: three <b>source graphs</b> — the graph built from each instance — crossed with four <b>GNN architectures</b> run on it. I test six of the twelve cells: all four architectures on the plain CNF graph, and the two richer source graphs with the baseline mean layer.</p>
+<section class="lesson" id="s7">
+  <div class="eyebrow">Part 7</div>
+  <h2>The design space: three axes</h2>
+  <p class="goal">Goal: see the whole space this project searches — and why most of it does not move the solver.</p>
+  <p>The project varies three things independently. <b>Axis 1 — the GNN architecture:</b> the layer that reads the graph (mean, GIN, GPS, random features). <b>Axis 2 — the source graph:</b> the graph built from each instance (the plain CNF literal–clause graph, the XOR-aware graph, the ANF algebraic graph). <b>Axis 3 — the training method:</b> how the per-variable weights are learned — supervised on UNSAT-core labels (Part 5), or RLAF reinforcement learning, with or without fine-tuning on harder instances (<a href="#s3">Part 3</a>, <a href="#s8-3">Part 8.3</a>).</p>
+  <p>Axes 1 and 2 define the <em>models</em>: a grid of source graph × architecture, the same compass the code uses. One encoder and one output head are shared, so the architecture is the only thing that changes. I test six of the twelve cells — all four architectures on the plain CNF graph, and the two richer source graphs with the baseline <code>mean</code> layer. Each cell names the model variant in <code>coretask/models.py</code>:</p>
   <div class="tbl"><table>
-    <tr><th>source graph ↓ \ architecture →</th><th>Mean</th><th>GIN</th><th>GPS</th><th>RNI</th></tr>
-    <tr><td>CNF (literal–clause)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-    <tr><td>XOR-aware</td><td>✓</td><td>—</td><td>—</td><td>—</td></tr>
-    <tr><td>ANF algebraic</td><td>✓</td><td>—</td><td>—</td><td>—</td></tr>
+    <tr><th>source graph ↓ \ GNN arch →</th><th><code>mean</code></th><th><code>gin</code> (sum)</th><th><code>gps</code> (attn.)</th><th><code>rni</code> (rand. feats)</th></tr>
+    <tr><td><b>CNF</b> (literal–clause)</td><td><code>mean</code></td><td><code>gin</code></td><td><code>gps</code></td><td><code>rni</code></td></tr>
+    <tr><td><b>XOR-aware</b></td><td><code>xor</code></td><td>—</td><td>—</td><td>—</td></tr>
+    <tr><td><b>ANF algebraic</b></td><td><code>anf</code></td><td>—</td><td>—</td><td>—</td></tr>
   </table></div>
-  <p>The two richer graphs reuse the mean layer, so the grid separates the <em>graph</em> from the <em>architecture</em>. The detailed designs and what each tests:</p>
+  <p>One encoder and one output head are shared; the architecture is the only thing that changes, so the grid separates the <em>graph</em> from the <em>layer</em>:</p>
+<pre><code># coretask/models.py — same compass as the table: six variants, the layer is all that changes
+MODELS = ("mean", "gin", "gps", "xor", "rni", "anf")
+
+if   kind == "gps": self.layers = [GPSLayer(channels) for _ in range(num_layers)]
+elif kind == "gin": self.layers = [GINLayer(channels) for _ in range(num_layers)]
+elif kind == "xor": self.layers = [XORLayer(channels) for _ in range(num_layers)]
+elif kind == "anf": self.layers = [ANFLayer(channels) for _ in range(num_layers)]
+else:               self.layers = [MeanLayer(channels) for _ in range(num_layers)]  # mean, rni
+head = nn.Sequential(nn.Linear(2*channels, 2*channels), nn.SiLU(), nn.Linear(2*channels, 1))</code></pre>
+  <p>The detailed designs and what each tests:</p>
   <div class="tbl"><table>
-    <tr><th>#</th><th>Design</th><th>Idea it tests</th><th>Beyond 1-WL?</th><th>Prediction from Part 5</th></tr>
+    <tr><th>#</th><th>Design</th><th>Idea it tests</th><th>Beyond 1-WL?</th><th>Prediction from Part 6</th></tr>
     <tr><td>1</td><td>Mean MPNN <a class="cite" href="#r5">[5</a>, <a class="cite" href="#r8">8]</a></td><td>baseline</td><td>no</td><td>—</td></tr>
     <tr><td>2</td><td>GIN <a class="cite" href="#r11">[11]</a></td><td>sum aggregation</td><td>no</td><td>same expressivity; may train differently</td></tr>
     <tr><td>3</td><td>GPS + LapPE <a class="cite" href="#r13">[13</a>, <a class="cite" href="#r14">14]</a></td><td>global attention</td><td>yes</td><td>any gain is long-range flow</td></tr>
@@ -668,10 +784,17 @@ c weight 1.0213 1.0187 0.9871 …     <span class="cm">← one w(x) per variable
     <figcaption><b>Figure 8.</b> What literal \(x_1\) listens to in each design. All four hear its clauses (rust) and its negation; they differ in how messages combine and in what else \(x_1\) hears. Model 5 is model 1 with 16 random numbers appended to every literal's input. Image by author.</figcaption>
   </figure>
 
-  <h3 id="s6-1">6.1 GIN: sum instead of mean</h3>
+  <h3 id="s7-1">7.1 Mean: the baseline layer</h3>
+  <p>The starting point — and the design every other one is measured against — is the <b>mean</b> message-passing layer of <a href="#s2">Part 2</a>: log-degree features in, mean aggregation over neighbours, the negation channel, and a residual two-layer MLP with LayerNorm, here 6 layers of 128 channels. It is model 1 in the table above, it matches 1-WL on these inputs (<a href="#s6-2">Part 6.2</a>), and it is the layer RLAF itself used. Each of the five subsections below changes exactly one thing about it — the aggregation, the attention, the node features, or the source graph — so any change in the result is attributable to that one difference.</p>
+
+  <h3 id="s7-2">7.2 GIN: sum instead of mean</h3>
   <p>The Graph Isomorphism Network <a class="cite" href="#r11">[11]</a> adds the node's own vector, scaled by a learned \(1 + \varepsilon\), to the <em>sum</em> of its neighbours:</p>
   <div class="eq">\[ h_v \leftarrow \mathrm{MLP}\Big((1+\varepsilon)\, h_v + \sum_{u \in N(v)} h_u\Big) \]</div>
   <p>A sum over a multiset is injective (for suitable features), so GIN matches 1-WL without relying on degree features.</p>
+<pre><code># coretask/layers.py — GINLayer: the mean layer's two half-steps, but "sum" not "mean",
+# and the node's own vector enters scaled by a learned (1 + eps)
+z_cls = (1 + self.eps_cls) * h_cls + to_clauses(h_lit, data, "sum")
+z_lit = (1 + self.eps_lit) * h_lit + to_literals(h_cls, data, "sum")</code></pre>
   <figure class="fig">
     <svg viewBox="0 0 650 210" role="img" aria-label="The GIN layer as an operation stack: like the mean layer, but summing neighbours and adding the node's own vector scaled by one plus epsilon">
       <text x="10" y="18" class="s lbl">half-step 1 · clause update</text>
@@ -703,13 +826,13 @@ c weight 1.0213 1.0187 0.9871 …     <span class="cm">← one w(x) per variable
   </figure>
   <p class="after">On this data GIN cannot see more than the mean layer, so it tests whether sum is <em>easier to learn with</em>.</p>
 
-  <h3 id="s6-2">6.2 GPS: add global attention</h3>
+  <h3 id="s7-3">7.3 GPS: add global attention</h3>
   <p>Message passing is local: \(L\) layers reach \(L\) hops. A cipher repeats the same round function many times, so related variables can sit far apart. GPS <a class="cite" href="#r13">[13]</a> pairs each local step with global self-attention, where every node can attend to every other.</p>
   <figure class="fig">
     <svg viewBox="0 0 650 120" role="img" aria-label="One GPS layer">
       <text x="20" y="60" class="c">h</text>
       <path d="M32,60H58" class="ln" marker-end="url(#ah)"/>
-      <rect x="60" y="30" width="130" height="60" rx="6" class="bxM"/><text x="125" y="52" class="c">mean layer</text><text x="125" y="70" class="c lbl">local, Part 4</text>
+      <rect x="60" y="30" width="130" height="60" rx="6" class="bxM"/><text x="125" y="52" class="c">mean layer</text><text x="125" y="70" class="c lbl">local, Part 2</text>
       <path d="M190,60H216" class="ln" marker-end="url(#ah)"/>
       <rect x="218" y="30" width="170" height="60" rx="6" class="bxX"/><text x="303" y="52" class="c">self-attention</text><text x="303" y="70" class="c lbl">over a formula's literals</text>
       <path d="M388,60H414" class="ln" marker-end="url(#ah)"/>
@@ -727,9 +850,14 @@ c weight 1.0213 1.0187 0.9871 …     <span class="cm">← one w(x) per variable
     <dt>Sign ambiguity</dt><dd>\(v\) and \(-v\) are equally valid eigenvectors, so I flip each one's sign at random during training. <span class="eg">e.g. the path's "rising" vector could equally be "falling".</span></dd>
   </dl></div>
   <p>Full attention over all ~9,800 nodes is expensive, so attention runs over each formula's ~1,070 literals only, packed into one padded sequence. The stack is exactly Figure 9: the local mean layer, then self-attention and a feed-forward block, each added back as a residual and LayerNorm-ed.</p>
+<pre><code># coretask/models.py — GPSLayer: local mean layer, then attention over each formula's literals
+h_lit, h_cls = self.local(h_lit, h_cls, data)            # local message passing
+dense, mask = to_dense_batch(h_lit, data["lit"].batch)   # pack each formula's literals
+out, _ = self.attn(dense, dense, dense, key_padding_mask=~mask)   # global self-attention
+h_lit = self.norm_attn(h_lit + out[mask])                # residual + LayerNorm</code></pre>
 
-  <h3 id="s6-3">6.3 XOR-aware graph: change the graph, not the layer</h3>
-  <p>Three quarters of the clauses are fragments of XORs (Figure 3). The XOR-aware graph adds a third node type: one node per XOR, linked to both literals of each of its variables. The clause nodes stay, so the GNN sees both views. The solver still receives the original CNF.</p>
+  <h3 id="s7-4">7.4 XOR-aware graph: change the graph, not the layer</h3>
+  <p>Three quarters of the clauses are fragments of XORs (<a href="#s1-3">Figure 3</a>, back in Part 1.3). The XOR-aware graph adds a third node type: one node per XOR, linked to both literals of each of its variables. The clause nodes stay, so the GNN sees both views. The solver still receives the original CNF.</p>
   <figure class="fig">
     <svg viewBox="0 0 650 250" role="img" aria-label="One XOR as four clause nodes, and with an added XOR node">
       <g id="xorfig"></g>
@@ -743,11 +871,15 @@ c weight 1.0213 1.0187 0.9871 …     <span class="cm">← one w(x) per variable
     <tr><td>\(k = 7\) (HiTag2's common case)</td><td class="num">64 vs 1</td><td class="num">448 vs 14</td><td class="num">2</td></tr>
   </table></div>
   <p>PyG's <code>HeteroConv</code> runs a separate convolution per edge type. Each XOR layer runs the mean layer, then literal → XOR → literal:</p>
+<pre><code># coretask/models.py — XORLayer: the mean layer, then literal/XOR-node messages (HeteroConv)
+h_lit, h_cls = self.local(h_lit, h_cls, data)                            # unchanged CNF layer
+h_xor = self.norm_xor(h_xor + self.to_xor({"lit": h_lit, "xor": h_xor}, edges)["xor"])
+h_lit = self.norm_lit(h_lit + self.to_lit({"lit": h_lit, "xor": h_xor}, edges)["lit"])</code></pre>
   <figure class="fig">
     <svg viewBox="0 0 650 120" role="img" aria-label="The XOR-aware layer as a stack: the mean layer, then a literal-to-XOR hop and an XOR-to-literal hop, each a SAGE mean with residual and LayerNorm">
       <text x="22" y="48" class="c">h</text>
       <path d="M34,48H60" class="ln" marker-end="url(#ah)"/>
-      <rect x="60" y="24" width="150" height="48" rx="6" class="bxM"/><text x="135" y="43" class="c">mean layer</text><text x="135" y="60" class="c lbl">clause lane, Part 4</text>
+      <rect x="60" y="24" width="150" height="48" rx="6" class="bxM"/><text x="135" y="43" class="c">mean layer</text><text x="135" y="60" class="c lbl">clause lane, Part 2</text>
       <path d="M210,48H234" class="ln" marker-end="url(#ah)"/>
       <rect x="234" y="24" width="176" height="48" rx="6" class="bxX"/><text x="322" y="43" class="c">lit → XOR</text><text x="322" y="60" class="c lbl">SAGE mean · + · LN</text>
       <path d="M410,48H434" class="ln" marker-end="url(#ah)"/>
@@ -761,74 +893,25 @@ c weight 1.0213 1.0187 0.9871 …     <span class="cm">← one w(x) per variable
   </figure>
   <p class="after">SAT4CryptoBench <a class="cite" href="#r17">[17]</a> found that graphs keeping XOR structure learn cryptographic instances better than plain CNF graphs. This model tests that idea inside the solver loop.</p>
 
-  <h3 id="s6-4">6.4 Random node features</h3>
+  <h3 id="s7-5">7.5 Random node features</h3>
   <p>The textbook way past 1-WL is to append random numbers to every node's input <a class="cite" href="#r15">[15</a>, <a class="cite" href="#r16">16]</a>, so nodes that 1-WL ties almost surely look different:</p>
   <div class="eq">\[ x_\ell = \big[\, \log(1 + \deg \ell) \,\big\|\, r_\ell \,\big], \qquad r_\ell \in \mathbb{R}^{16} \text{ drawn at random} \]</div>
-  <p>I redraw \(r_\ell\) at every training step and fix one draw at evaluation so predictions repeat. Part 5 predicts this can only add noise here: the only ties left are true symmetries, like \(x_1\) and \(x_2\) in ψ. And that is what the run shows: RNI scores the lowest AUROC of the six (0.9929, by about 0.001) and, as a guide, lands in the same band as the others — no better than the plain mean model.</p>
+<pre><code># coretask/models.py — CoreGNN.lit_features: append 16 random numbers to every literal
+gen = None if self.training else torch.Generator().manual_seed(0)   # fixed draw at eval
+noise = torch.randn(data["lit"].num_nodes, RNI_DIM, generator=gen)
+x.append(noise)   # concatenated to log-degree; fresh noise every training step</code></pre>
+  <p>I redraw \(r_\ell\) at every training step and fix one draw at evaluation so predictions repeat. Part 6 predicts this can only add noise here: the only ties left are true symmetries, like \(x_1\) and \(x_2\) in ψ. And that is what the run shows: RNI scores the lowest AUROC of the six (0.9929, by about 0.001) and, as a guide, lands in the same band as the others — no better than the plain mean model.</p>
 
-  <h3 id="s6-5">6.5 ANF graph: the cipher's algebra, not its clauses</h3>
+  <h3 id="s7-6">7.6 ANF graph: the cipher's algebra, not its clauses</h3>
   <p>The first five designs all read the clause (CNF) graph. But a CNF is a <em>compiled</em> form of the cipher: Grain of Salt starts from the algebra — XOR feedback and a non-linear filter over \(\mathbb{F}_2\) — and only then flattens it to clauses. The ANF-aware graph recovers that algebra (Grain of Salt writes the full variable dictionary into every CNF's comments) and, like the XOR-aware graph, changes the <em>input</em> rather than the layer: it reuses the mean backbone and adds one node per equation — an LFSR feedback relation, a filter definition, an output bit — joined to the literals of its variables, plus a per-variable role feature (state bit / filter / output, and clock).</p>
   <div class="eq">\[ h_v \leftarrow \text{mean layer}(h_v), \qquad h_{\text{eqn}} \xleftrightarrow{\;\text{HeteroConv}\;} h_{\text{lit}} \]</div>
+<pre><code># coretask/models.py — ANFLayer: the mean layer, then literal/equation-node messages (HeteroConv)
+h_lit, h_cls = self.local(h_lit, h_cls, data)                            # unchanged CNF layer
+h_eqn = self.norm_eqn(h_eqn + self.to_eqn({"lit": h_lit, "eqn": h_eqn}, edges)["eqn"])
+h_lit = self.norm_lit(h_lit + self.to_lit({"lit": h_lit, "eqn": h_eqn}, edges)["lit"])</code></pre>
   <p>The hypothesis: on the hardest instances, where the first five tie, exposing the equation structure the clause graph hides might finally help. One honesty caveat for the comparison — HiTag2's non-linearity is Karnaugh-compiled into the filter clauses, so this graph carries the equation structure but not explicit product monomials; a textbook ANF with monomial nodes would need regenerating the instances and would break comparability with the labelled test sets.</p>
   <p class="after">Because it reuses the mean layer, a GNN on the ANF graph cannot out-separate 1-WL any more than GIN can; the test is whether the extra algebraic nodes hand the optimiser a signal the clause graph does not.</p>
 </section>
-
-<!-- ============ 7 ============ -->
-<section class="lesson" id="s7">
-  <div class="eyebrow">Part 7</div>
-  <h2>Training on UNSAT cores</h2>
-  <p class="goal">Goal: a cheap supervised signal that lets six designs be compared on a student budget.</p>
-  <p>RLAF trains with reinforcement learning, rewarding fewer solver decisions; that needs thousands of solver calls per step and 24–48 hours on an H100 <a class="cite" href="#r5">[5]</a>. I train on a supervised target instead.</p>
-  <div class="tbl"><table>
-    <tr><th></th><th>RLAF</th><th>This post</th></tr>
-    <tr><td>Signal</td><td>solver decisions (reward)</td><td>UNSAT-core membership (label)</td></tr>
-    <tr><td>Solver calls during training</td><td>thousands per step</td><td>none (labels computed once)</td></tr>
-    <tr><td>Loss</td><td>policy gradient (GRPO)</td><td>binary cross-entropy</td></tr>
-    <tr><td>Cost per model</td><td>24–48 GPU-hours</td><td>~18 GPU-minutes</td></tr>
-  </table></div>
-  <div class="terms"><div class="tt">Terms used here</div><dl>
-    <dt>UNSAT core</dt><dd>A subset of the clauses that is already unsatisfiable on its own. <span class="eg">e.g. in Figure 11, \(C_1\)–\(C_4\).</span></dd>
-    <dt>Core variable</dt><dd>A variable that occurs in a core clause. Branching on these first tends to give short proofs <a class="cite" href="#r18">[18]</a>.</dd>
-    <dt>DRAT proof</dt><dd>A log of the clauses a solver learned, which a checker can replay. <span class="eg">e.g. drat-trim <a class="cite" href="#r20">[20]</a> reports which original clauses the proof used: a core.</span></dd>
-  </dl></div>
-
-  <h3 id="s7-1">7.1 Generating the labels</h3>
-  <p>The target is computed once per instance, offline, with no neural network in the loop:</p>
-  <ol>
-    <li><b>Prove it.</b> Run CaDiCaL <a class="cite" href="#r19">[19]</a>, a complete SAT solver, on the UNSAT instance. On its way to the contradiction it emits a <dfn>DRAT proof</dfn> — the ordered log of the clauses it learned.</li>
-    <li><b>Extract the core.</b> drat-trim <a class="cite" href="#r20">[20]</a> replays that proof and reports which of the <em>original</em> clauses the proof actually used. That subset is an UNSAT core: unsatisfiable on its own.</li>
-    <li><b>Label the variables.</b> A variable gets \(y_x = 1\) if it occurs in any core clause, and \(0\) otherwise. These 0/1 labels are the supervised target (Figure 11).</li>
-  </ol>
-  <figure class="fig">
-    <svg viewBox="0 0 650 240" role="img" aria-label="Core labels on a five-clause UNSAT formula">
-      <g id="corefig"></g>
-    </svg>
-    <figcaption><b>Figure 11.</b> \((x_1 \lor x_2)(x_1 \lor \neg x_2)(\neg x_1 \lor x_3)(\neg x_1 \lor \neg x_3)(x_3 \lor x_4)\). \(C_1, C_2\) force \(x_1\); \(C_3, C_4\) force \(\neg x_1\); so \(C_1\)–\(C_4\) are a core. \(x_4\) appears only in \(C_5\) and gets label 0. Image by author.</figcaption>
-  </figure>
-  <p>38% of variables are in the core on the CRYPTO(22) training set and 44% on the CRYPTO(20) test set, so the labels are informative rather than almost-all-one or almost-all-zero. Labelling 4,300 instances took under a minute on a laptop; I dropped 4 degenerate instances whose cores had 6 or fewer variables. Because the labels are precomputed, <b>the GNN never calls the solver while it trains</b> — the whole cost of the signal is paid once, up front.</p>
-
-  <h3 id="s7-2">7.2 From labels to weights</h3>
-  <p>Each model learns to predict core membership with a binary cross-entropy loss, and its per-variable output \(z_x\) becomes the solver's weight:</p>
-  <div class="eq">\[
-  \begin{aligned}
-  \mathcal{L} &= -\frac{1}{|V|} \sum_{x \in V} \Big[ y_x \log \sigma(z_x) + (1 - y_x) \log\big(1 - \sigma(z_x)\big) \Big]\\
-  w(x) &= 1 + \alpha\, \sigma(z_x)
-  \end{aligned}
-  \]</div>
-  <p>where \(z_x\) is the model's output for variable \(x\), \(\sigma\) the sigmoid, and \(\alpha\) sets how strongly the solver follows the ranking, tuned on validation <a class="cite" href="#r5">[5]</a>. I chose a single \(\alpha = 30\) for every model on the 200 validation instances; the decision-ratio curve is flat above about 10, and at \(\alpha = 30\) all architectures sit within 0.086–0.092× there. (This is far above RLAF's best scale of 0.01: a 0/1-ish target wants a large gap between likely-core and unlikely-core variables, so that above ~10 the weights act as a pure ranking.)</p>
-<pre><code>for batch in loader:
-    with torch.autocast(device_type="cuda"):
-        loss = F.binary_cross_entropy_with_logits(model(batch).float(), batch["var"].y)
-    opt.zero_grad(set_to_none=True)
-    scaler.scale(loss).backward()
-    ...</code></pre>
-  <p class="after">Every model is trained with 3 seeds on 4,000 CRYPTO(22) instances, selected on 200 validation instances, and tested on the 100 harder CRYPTO(20) instances. Each has 128-dimensional embeddings and 6 message-passing layers, trained with AdamW (learning rate \(3\times10^{-4}\), one-cycle schedule) for 20 epochs on a spot NVIDIA L4 — about 18 minutes and well under a dollar per model, so all 18 runs (six designs × three seeds) finished in an evening.</p>
-
-  <h3 id="s7-3">7.3 How RLAF uses reinforcement learning instead</h3>
-  <p>RLAF <a class="cite" href="#r5">[5]</a> skips the labels and optimises the solver directly. The GNN defines a <dfn>policy</dfn> that proposes the weights \(w(x)\), and the reward is the (negative) number of decisions Glucose takes when it runs with them — so the thing being optimised is exactly the thing we care about, with no core-label proxy in between. Because that reward comes from running the solver rather than from a fixed target, the update is a <dfn>group-relative policy gradient</dfn> (GRPO): for each instance it samples several weightings from the policy, runs the solver on each, and pushes the policy toward the weightings that cut decisions most, using the group's own mean reward as the baseline — no separate value network. It is the stronger signal, but an expensive one: thousands of solver calls per training step, and 24–48 GPU-hours per model against this post's ~18 minutes. Part 8.3 reports a short 200-iteration run of exactly this objective on the mean and GIN backbones, as a check on how much the cheap supervised proxy gives up.</p>
-</section>
-
-<!-- ============ 8 ============ -->
 <section class="lesson" id="s8">
   <div class="eyebrow">Part 8</div>
   <h2>Results</h2>
@@ -838,7 +921,7 @@ c weight 1.0213 1.0187 0.9871 …     <span class="cm">← one w(x) per variable
     <dt>Average precision (AP)</dt><dd>Precision averaged over the ranks of the core variables; it rewards getting the <em>top</em> of the ranking right, the part the solver uses first.</dd>
   </dl></div>
   <h3 id="s8-1">8.1 Every model finds the core</h3>
-  <p>All six designs predict core membership almost perfectly, and within 0.001 AUROC of each other — the 1-WL reading from Part 5, confirmed: more expressive models do not predict the core better here.</p>
+  <p>All six designs predict core membership almost perfectly, and within 0.001 AUROC of each other — the 1-WL reading from Part 6, confirmed: more expressive models do not predict the core better here.</p>
   <div class="tbl"><table>
     <tr><th>Model</th><th class="num">Params</th><th class="num">AUROC</th><th class="num">AP</th></tr>
     <tr><td>GPS + LapPE</td><td class="num">1.63 M</td><td class="num">0.9941</td><td class="num">0.9930</td></tr>
@@ -856,9 +939,10 @@ c weight 1.0213 1.0187 0.9871 …     <span class="cm">← one w(x) per variable
     <tr><th>Decisions vs plain (mean ratio)</th><th class="num">C(20)</th><th class="num">C(18)</th><th class="num">C(15)</th><th class="num">C(12)</th><th class="num">C(10)</th></tr>
     <tr><td>Random weights</td><td class="num">0.24×</td><td class="num">0.40×</td><td class="num">0.85×</td><td class="num">1.01×</td><td class="num">0.90×</td></tr>
     <tr><td>Mean MPNN (best guide)</td><td class="num">0.11×</td><td class="num">0.18×</td><td class="num">0.45×</td><td class="num">0.63×</td><td class="num">0.58×</td></tr>
+    <tr><td>GIN, GPS, XOR-aware, random features <em>(range)</em></td><td class="num">0.11×</td><td class="num">0.18×</td><td class="num">0.46–0.47×</td><td class="num">0.64–0.66×</td><td class="num">0.58–0.61×</td></tr>
     <tr><td>ANF algebraic</td><td class="num">0.11×</td><td class="num">0.18×</td><td class="num">0.47×</td><td class="num">0.65×</td><td class="num">0.66×</td></tr>
   </table></div>
-  <p>Random weights stop helping by CRYPTO(12) (1.01×), yet the learned guide still removes a third to a half of the solver's decisions on the hardest sets. The plain <b>mean model is the best guide on every set</b>; across the other four architectures the spread is only 2–7% — mean wins 64–79% of instances head-to-head (all \(p &lt; 0.01\) by a paired Wilcoxon test). GPS, highest on AUROC, is among the weakest guides. The ANF algebraic graph matches the mean model on the easier sets (0.11× and 0.18×) and stays a touch behind it on the hardest — 0.47× / 0.65× / 0.66× on CRYPTO(15) / (12) / (10), against the mean guide's 0.45× / 0.63× / 0.58× — never once beating it. Counting the GNN's forward pass (0.12–0.19 s on CPU), the mean model still makes Glucose 1.8–4.8× faster end to end.</p>
+  <p>Random weights stop helping by CRYPTO(12) (1.01×), yet the learned guide still removes a third to a half of the solver's decisions on the hardest sets. The plain <b>mean model is the best guide on every set</b>; across the other four architectures the spread is only 2–7% — mean wins 64–79% of instances head-to-head (all \(p &lt; 0.01\) by a paired Wilcoxon test). This is the 1-WL prediction from Part 6 coming true: the mean layer already separates every variable the solver branches on (<a href="#s6-3">Part 6.3</a>), so a more expressive network has no finer distinctions left to turn into a sharper ranking. GPS, highest on AUROC, is among the weakest guides. The ANF algebraic graph matches the mean model on the easier sets (0.11× and 0.18×) and stays a touch behind it on the hardest — 0.47× / 0.65× / 0.66× on CRYPTO(15) / (12) / (10), against the mean guide's 0.45× / 0.63× / 0.58× — never once beating it. Counting the GNN's forward pass (0.12–0.19 s on CPU), the mean model still makes Glucose 1.8–4.8× faster end to end.</p>
   <p class="after">So a better core predictor is not a better guide. What the solver uses is the <em>order</em> of the top-ranked variables, and that order saturates at the mean layer: extra expressivity, and the algebraic graph, move prediction by a decimal and the solver not at all.</p>
 
   <h3 id="s8-3">8.3 Supervised labels vs. RLAF's reinforcement learning</h3>
@@ -870,27 +954,31 @@ c weight 1.0213 1.0187 0.9871 …     <span class="cm">← one w(x) per variable
     <tr><td>RL GIN (200 iters)</td><td class="num">0.08×</td><td class="num">0.14×</td><td class="num">0.40×</td><td class="num">0.61×</td><td class="num">0.69×</td></tr>
     <tr class="hi"><td><b>RL mean, fine-tuned on C(15)</b> (best guide overall)</td><td class="num">0.08×</td><td class="num">0.12×</td><td class="num">0.30×</td><td class="num">0.42×</td><td class="num">0.44×</td></tr>
   </table></div>
-  <p>Two things stand out. First, <b>RL does beat the supervised proxy</b> where both work well — about a quarter fewer decisions on CRYPTO(20), 0.08× against 0.11× — and fine-tuning on harder instances widens the gap to a third on the mid-hard sets (0.30× against 0.45× on CRYPTO(15)). A label is cheaper than a reward, but it is not free. Second, and the point of this post, <b>RL does not change the architecture verdict</b>: the GIN policy tracks the mean policy within a few percent on every set, exactly as the supervised GIN tracked the supervised mean. Whichever signal trains the network, the plain mean backbone guides as well as the more expressive one.</p>
-  <p class="after">On the hardest set the picture flips: the generic RL policies fall <em>behind</em> the supervised mean (0.67× and 0.69× against 0.58×), so a short, generically-trained RL run does not transfer to the very hardest instances. The exception is the policy fine-tuned on harder CRYPTO(15) instances — it stays the best guide of all on every hard set, down to 0.44× on CRYPTO(10). The lesson is about <em>what you train on</em>, not reinforcement learning as such.</p>
+  <p>Three things stand out. First, <b>RL does beat the supervised proxy</b> where both work well — about a quarter fewer decisions on CRYPTO(20), 0.08× against 0.11× — and fine-tuning on harder instances widens the gap to a third on the mid-hard sets (0.30× against 0.45× on CRYPTO(15)). A label is cheaper than a reward, but it is not free.</p>
+  <p>Second, and the point of this post, <b>RL does not change the architecture verdict</b>: the GIN policy tracks the mean policy within a few percent on every set, exactly as the supervised GIN tracked the supervised mean. Whichever training method is used, the plain mean backbone guides as well as the more expressive one.</p>
+  <p>Third, and the most important for a real attack, the hardest set flips the picture: the generic RL policies fall <em>behind</em> the supervised mean (0.67× and 0.69× against 0.58×), so a short, generically-trained RL run does not transfer to the very hardest instances. The exception is the policy fine-tuned on harder CRYPTO(15) instances — it stays the best guide of all on every hard set, down to 0.44× on CRYPTO(10). The lesson is that <em>what you train on</em> is decisive: RLAF already helps, and fine-tuning it on harder instances is what pulls ahead on the hardest sets.</p>
 </section>
-
-<!-- ============ 9 ============ -->
 <section class="lesson" id="s9">
   <div class="eyebrow">Part 9</div>
   <h2>What I learned</h2>
   <ol class="body">
-    <li><b>Find the real baseline first.</b> A random variable order already removes about three quarters of the solver's work on these instances, so a learned guide has to beat random weights.</li>
+    <li><b>The training method and the data it trains on were the biggest lever.</b> Reinforcement learning (RLAF) beat the supervised proxy where both work, and an RL policy <em>fine-tuned on harder instances</em> was the best guide of all — down to 0.44× of plain Glucose on the hardest set, CRYPTO(10), where every other model sat at 0.58× or worse (<a href="#s8-3">Part 8.3</a>). What you train on, and how, moved the solver far more than any change to the network.</li>
+    <li><b>Neither architecture nor source graph helped.</b> No more expressive architecture — GIN, GPS, random features — and no different source graph — the XOR-aware or the ANF algebraic graph — beat the plain mean layer on the CNF graph; mean was the best supervised guide on every set, by 2–7%, and under RL a GIN policy only matched it. The clause graph was never what limited the guide, exactly as the 14-second 1-WL check predicted.</li>
+    <li><b>Find the real baseline first.</b> A random variable order already removes about three quarters of the solver's work on these instances, so a learned guide has to beat random weights, not the default order.</li>
     <li><b>A guide is a ranking.</b> The order of the weights is what helps. With ties broken by variable number, even perfect labels did worse than random weights.</li>
-    <li><b>Run 1-WL before paying for expressivity.</b> A 14-second colour-refinement run showed that a plain message-passing GNN already separates every variable the solver branches on. Any GNN-for-SAT project can run the same check.</li>
-    <li><b>Expressivity was not the bottleneck.</b> No more expressive architecture — GIN, GPS, random features — and no different source graph — the XOR-aware or the ANF algebraic graph — beat the plain mean layer; mean was the best guide on every set, by 2–7%. The clause graph was never what limited the guide, exactly as the 14-second 1-WL check predicted. The expensive experiment confirmed what the cheap one said.</li>
+    <li><b>Run 1-WL before paying for expressivity.</b> A 14-second colour-refinement run showed that a plain message-passing GNN already separates every variable the solver branches on. Any GNN-for-SAT project can run the same cheap check before training.</li>
   </ol>
-  <p>This study has limits: a supervised proxy for RLAF's reinforcement learning, one cipher and instance family, and 3 seeds per model. A short 200-iteration RL run of the mean model is a partial check on the proxy — it reaches 0.08× on CRYPTO(20), about a quarter below the supervised 0.11×, but that edge shrinks with difficulty and, on the hardest CRYPTO(10) set, the generic policy slips behind the supervised guide — only an RL policy fine-tuned on harder instances stays ahead there (Part 8.3). A GIN RL run tracks the mean throughout, so RL does not change the architecture verdict either. Natural next steps are an unseen cipher such as the Simon instances in SAT4CryptoBench <a class="cite" href="#r17">[17]</a>, and learned guidance inside CryptoMiniSat <a class="cite" href="#r23">[23]</a>, which reasons about XORs natively.</p>
+  <p>This study has limits:</p>
+  <ul>
+    <li><b>A supervised proxy stands in for RLAF's reinforcement learning.</b> Most models are trained on the UNSAT-core label, not the solver reward. The short 200-iteration RL run (mean and GIN) is only a partial check: it reaches 0.08× on CRYPTO(20), about a quarter below the supervised 0.11×, but that edge shrinks with difficulty and, on the hardest CRYPTO(10) set, the generic policy slips behind the supervised guide — only an RL policy fine-tuned on harder instances stays ahead there (<a href="#s8-3">Part 8.3</a>).</li>
+    <li><b>One cipher and instance family.</b> Every result is on HiTag2 — a 48-bit LFSR-based stream cipher — in the guess-and-determine CRYPTO(n) form, where n of the secret bits are fixed: 20,000 training instances at CRYPTO(22) and five test sets from CRYPTO(20) down to the much harder CRYPTO(10), each compiled to CNF by Grain of Salt <a class="cite" href="#r4">[4]</a>. Whether the same architecture-versus-training verdict holds on other stream ciphers (Grain, Trivium), on block ciphers such as the Simon instances in SAT4CryptoBench <a class="cite" href="#r17">[17]</a>, or on non-cryptographic SAT families is untested; the supervised models also use only 3 seeds each.</li>
+    <li><b>Natural next steps:</b> an unseen cipher such as the Simon instances in SAT4CryptoBench <a class="cite" href="#r17">[17]</a>, and learned guidance inside CryptoMiniSat <a class="cite" href="#r23">[23]</a>, which reasons about XORs natively.</li>
+  </ul>
   <p>All code, from data generation to evaluation, is in the <a href="https://github.com/ThatLilyX/gnn-sat-crypto">GitHub repository</a>, and the labelled instances are on <a href="https://huggingface.co/datasets/lilyxiong624/gnn-sat-crypto-hitag2">Hugging Face</a>.</p>
 
   <h3>Acknowledgements</h3>
   <p>This project builds on RLAF by Jan Tönshoff and Martin Grohe <a class="cite" href="#r5">[5]</a> (MIT licence), which provided the solver interface, the graph construction and the baseline layer. Instances were generated with Grain of Salt <a class="cite" href="#r4">[4]</a>. Thanks to the CS224W teaching staff. All figures are by the author; Figure 9 is redrawn after the GPS paper <a class="cite" href="#r13">[13]</a>.</p>
 </section>
-
 <section class="lesson" id="refs">
   <h2>References</h2>
   <ol class="refs">
@@ -922,7 +1010,7 @@ c weight 1.0213 1.0187 0.9871 …     <span class="cm">← one w(x) per variable
     <li id="r26">Anthropic, Galactic Quasi-Polynomial Quantum Algorithms for Integral and Module Lattices, with three companion papers and a Lean formalization (2026), <a href="https://github.com/anthropics/formal-math/tree/main/lattices">github.com/anthropics/formal-math</a></li>
     <li id="r27">CNBC, Bitcoin Trades below $41,000, Cut in Half in One Month from AI Encryption Fears (2026), <a href="https://www.cnbc.com/2026/12/05/bitcoin-ai-encryption-quantum-risk.html">cnbc.com</a></li>
   </ol>
-  <footer>Draft for review · yellow marks are open items</footer>
+  <footer>By Lily Xiong · Stanford CS224W, Fall 2026 · Code: <a href="https://github.com/ThatLilyX/gnn-sat-crypto">GitHub</a> · Data: <a href="https://huggingface.co/datasets/lilyxiong624/gnn-sat-crypto-hitag2">Hugging Face</a></footer>
 </section>
 </main>
 </div>
