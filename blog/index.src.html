@@ -938,32 +938,287 @@ h_lit = self.norm_lit(h_lit + self.to_lit({"lit": h_lit, "eqn": h_eqn}, edges)["
   <div class="tbl"><table>
     <tr><th>Decisions vs plain (mean ratio)</th><th class="num">C(20)</th><th class="num">C(18)</th><th class="num">C(15)</th><th class="num">C(12)</th><th class="num">C(10)</th></tr>
     <tr><td>Random weights</td><td class="num">0.24×</td><td class="num">0.40×</td><td class="num">0.85×</td><td class="num">1.01×</td><td class="num">0.90×</td></tr>
-    <tr><td>Mean MPNN (best guide)</td><td class="num">0.11×</td><td class="num">0.18×</td><td class="num">0.45×</td><td class="num">0.63×</td><td class="num">0.58×</td></tr>
-    <tr><td>GIN, GPS, XOR-aware, random features <em>(range)</em></td><td class="num">0.11×</td><td class="num">0.18×</td><td class="num">0.46–0.47×</td><td class="num">0.64–0.66×</td><td class="num">0.58–0.61×</td></tr>
+    <tr><td>Mean MPNN (best guide)</td><td class="num">0.11×</td><td class="num">0.18×</td><td class="num">0.45×</td><td class="num">0.64×</td><td class="num">0.58×</td></tr>
+    <tr><td>GIN</td><td class="num">0.11×</td><td class="num">0.18×</td><td class="num">0.46×</td><td class="num">0.65×</td><td class="num">0.61×</td></tr>
+    <tr><td>GPS + LapPE</td><td class="num">0.11×</td><td class="num">0.18×</td><td class="num">0.47×</td><td class="num">0.66×</td><td class="num">0.61×</td></tr>
+    <tr><td>XOR-aware</td><td class="num">0.11×</td><td class="num">0.18×</td><td class="num">0.46×</td><td class="num">0.66×</td><td class="num">0.61×</td></tr>
+    <tr><td>Random features</td><td class="num">0.11×</td><td class="num">0.18×</td><td class="num">0.46×</td><td class="num">0.64×</td><td class="num">0.58×</td></tr>
     <tr><td>ANF algebraic</td><td class="num">0.11×</td><td class="num">0.18×</td><td class="num">0.47×</td><td class="num">0.65×</td><td class="num">0.66×</td></tr>
   </table></div>
-  <p>Random weights stop helping by CRYPTO(12) (1.01×), yet the learned guide still removes a third to a half of the solver's decisions on the hardest sets. The plain <b>mean model is the best guide on every set</b>; across the other four architectures the spread is only 2–7% — mean wins 64–79% of instances head-to-head (all \(p &lt; 0.01\) by a paired Wilcoxon test). This is the 1-WL prediction from Part 6 coming true: the mean layer already separates every variable the solver branches on (<a href="#s6-3">Part 6.3</a>), so a more expressive network has no finer distinctions left to turn into a sharper ranking. GPS, highest on AUROC, is among the weakest guides. The ANF algebraic graph matches the mean model on the easier sets (0.11× and 0.18×) and stays a touch behind it on the hardest — 0.47× / 0.65× / 0.66× on CRYPTO(15) / (12) / (10), against the mean guide's 0.45× / 0.63× / 0.58× — never once beating it. Counting the GNN's forward pass (0.12–0.19 s on CPU), the mean model still makes Glucose 1.8–4.8× faster end to end.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 650 300" role="img" aria-label="Extra solver decisions of each architecture relative to the plain mean model, per test set: GIN and GPS need about 2 to 6 percent more on every set, XOR-aware up to 6 percent more on the hardest sets, random features at most 1.6 percent more">
+      <line class="grid" x1="70" y1="214" x2="640" y2="214"/>
+      <text class="e lbl" x="62" y="214">0%</text>
+      <line class="grid" x1="70" y1="168" x2="640" y2="168"/>
+      <text class="e lbl" x="62" y="168">+2%</text>
+      <line class="grid" x1="70" y1="124" x2="640" y2="124"/>
+      <text class="e lbl" x="62" y="124">+4%</text>
+      <line class="grid" x1="70" y1="78" x2="640" y2="78"/>
+      <text class="e lbl" x="62" y="78">+6%</text>
+      <text class="s lbl" x="20" y="14">more decisions than the mean model (0% = as good as mean)</text>
+      <text class="c hd" x="142" y="44">GIN</text>
+      <line class="ln" x1="76" y1="214" x2="208" y2="214"/>
+      <rect x="84" y="115.7" width="18" height="97.8" rx="2" fill="#a24a1f"><title>GIN, CRYPTO(20): +4.3% decisions vs the mean model (0.112× vs 0.108× plain)</title></rect>
+      <text class="c lbl" x="93.0" y="252">20</text>
+      <rect x="110" y="170.8" width="18" height="42.7" rx="2" fill="#a24a1f"><title>GIN, CRYPTO(18): +1.9% decisions vs the mean model (0.184× vs 0.181× plain)</title></rect>
+      <text class="c lbl" x="119.0" y="252">18</text>
+      <rect x="136" y="150.4" width="18" height="63.1" rx="2" fill="#a24a1f"><title>GIN, CRYPTO(15): +2.8% decisions vs the mean model (0.463× vs 0.450× plain)</title></rect>
+      <text class="c lbl" x="145.0" y="252">15</text>
+      <rect x="162" y="152.9" width="18" height="60.6" rx="2" fill="#a24a1f"><title>GIN, CRYPTO(12): +2.7% decisions vs the mean model (0.655× vs 0.638× plain)</title></rect>
+      <text class="c lbl" x="171.0" y="252">12</text>
+      <rect x="188" y="99.0" width="18" height="114.5" rx="2" fill="#a24a1f"><title>GIN, CRYPTO(10): +5.1% decisions vs the mean model (0.606× vs 0.577× plain)</title></rect>
+      <text class="c lbl" x="197.0" y="252">10</text>
+      <text class="c hd" x="284" y="44">GPS + LapPE</text>
+      <line class="ln" x1="218" y1="214" x2="350" y2="214"/>
+      <rect x="226" y="145.7" width="18" height="67.8" rx="2" fill="#a24a1f"><title>GPS + LapPE, CRYPTO(20): +3.0% decisions vs the mean model (0.111× vs 0.108× plain)</title></rect>
+      <text class="c lbl" x="235.0" y="252">20</text>
+      <rect x="252" y="170.6" width="18" height="42.9" rx="2" fill="#a24a1f"><title>GPS + LapPE, CRYPTO(18): +1.9% decisions vs the mean model (0.184× vs 0.181× plain)</title></rect>
+      <text class="c lbl" x="261.0" y="252">18</text>
+      <rect x="278" y="129.0" width="18" height="84.5" rx="2" fill="#a24a1f"><title>GPS + LapPE, CRYPTO(15): +3.8% decisions vs the mean model (0.467× vs 0.450× plain)</title></rect>
+      <text class="c lbl" x="287.0" y="252">15</text>
+      <rect x="304" y="132.1" width="18" height="81.4" rx="2" fill="#a24a1f"><title>GPS + LapPE, CRYPTO(12): +3.6% decisions vs the mean model (0.661× vs 0.638× plain)</title></rect>
+      <text class="c lbl" x="313.0" y="252">12</text>
+      <rect x="330" y="76.2" width="18" height="137.3" rx="2" fill="#a24a1f"><title>GPS + LapPE, CRYPTO(10): +6.1% decisions vs the mean model (0.612× vs 0.577× plain)</title></rect>
+      <text class="c lbl" x="339.0" y="252">10</text>
+      <text class="c hd" x="426" y="44">XOR-aware</text>
+      <line class="ln" x1="360" y1="214" x2="492" y2="214"/>
+      <rect x="368" y="169.2" width="18" height="44.3" rx="2" fill="#a24a1f"><title>XOR-aware, CRYPTO(20): +2.0% decisions vs the mean model (0.110× vs 0.108× plain)</title></rect>
+      <text class="c lbl" x="377.0" y="252">20</text>
+      <rect x="394" y="213.5" width="18" height="4.8" rx="2" fill="#a24a1f"><title>XOR-aware, CRYPTO(18): -0.2% decisions vs the mean model (0.180× vs 0.181× plain)</title></rect>
+      <text class="c lbl" x="403.0" y="252">18</text>
+      <rect x="420" y="168.4" width="18" height="45.1" rx="2" fill="#a24a1f"><title>XOR-aware, CRYPTO(15): +2.0% decisions vs the mean model (0.459× vs 0.450× plain)</title></rect>
+      <text class="c lbl" x="429.0" y="252">15</text>
+      <rect x="446" y="130.0" width="18" height="83.5" rx="2" fill="#a24a1f"><title>XOR-aware, CRYPTO(12): +3.7% decisions vs the mean model (0.661× vs 0.638× plain)</title></rect>
+      <text class="c lbl" x="455.0" y="252">12</text>
+      <rect x="472" y="81.1" width="18" height="132.4" rx="2" fill="#a24a1f"><title>XOR-aware, CRYPTO(10): +5.9% decisions vs the mean model (0.611× vs 0.577× plain)</title></rect>
+      <text class="c lbl" x="481.0" y="252">10</text>
+      <text class="c hd" x="568" y="44">Random features</text>
+      <line class="ln" x1="502" y1="214" x2="634" y2="214"/>
+      <rect x="510" y="177.7" width="18" height="35.8" rx="2" fill="#a24a1f"><title>Random features, CRYPTO(20): +1.6% decisions vs the mean model (0.109× vs 0.108× plain)</title></rect>
+      <text class="c lbl" x="519.0" y="252">20</text>
+      <rect x="536" y="213.5" width="18" height="1.9" rx="2" fill="#a24a1f"><title>Random features, CRYPTO(18): -0.1% decisions vs the mean model (0.180× vs 0.181× plain)</title></rect>
+      <text class="c lbl" x="545.0" y="252">18</text>
+      <rect x="562" y="188.7" width="18" height="24.8" rx="2" fill="#a24a1f"><title>Random features, CRYPTO(15): +1.1% decisions vs the mean model (0.455× vs 0.450× plain)</title></rect>
+      <text class="c lbl" x="571.0" y="252">15</text>
+      <rect x="588" y="190.5" width="18" height="23.0" rx="2" fill="#a24a1f"><title>Random features, CRYPTO(12): +1.0% decisions vs the mean model (0.644× vs 0.638× plain)</title></rect>
+      <text class="c lbl" x="597.0" y="252">12</text>
+      <rect x="614" y="193.2" width="18" height="20.3" rx="2" fill="#a24a1f"><title>Random features, CRYPTO(10): +0.9% decisions vs the mean model (0.582× vs 0.577× plain)</title></rect>
+      <text class="c lbl" x="623.0" y="252">10</text>
+      <text class="c lbl" x="360" y="276">test set CRYPTO(n): fewer known key bits n = harder →</text>
+    </svg>
+    <figcaption><b>Figure 13.</b> How many more decisions each architecture needs than the plain mean model, per test set (3-seed means, ratio of each model's decisions-vs-plain to the mean model's). No bar goes meaningfully below zero: on CRYPTO(18) XOR-aware (−0.2%) and random features (−0.1%) tie with mean, and on every other set mean needs the fewest decisions. Source: <code>results/{harness_test20,test18,test15,test12,test10}</code>. Image by author.</figcaption>
+  </figure>
+  <p>Random weights stop helping by CRYPTO(12) (1.01×), yet the learned guide still removes a third to a half of the solver's decisions on the hardest sets. The plain <b>mean model is the best guide on every set, or tied for best</b>: the other four architectures need up to 6% more decisions, and only XOR-aware and random features ever draw level with it, on CRYPTO(18), within 0.2% (Figure 13). Random features — the mean model plus random input channels — stays within 1.6% everywhere. This is the 1-WL prediction from Part 6 coming true: the mean layer already separates every variable the solver branches on (<a href="#s6-3">Part 6.3</a>), so a more expressive network has no finer distinctions left to turn into a sharper ranking. GPS, highest on AUROC, is among the weakest guides. The ANF algebraic graph matches the mean model on the easier sets (0.11× and 0.18×) and stays a touch behind it on the hardest — 0.47× / 0.65× / 0.66× on CRYPTO(15) / (12) / (10), against the mean guide's 0.45× / 0.64× / 0.58× — never once beating it.</p>
+  <p>A ratio of sums can be dominated by a few huge instances, so I also compared the models instance by instance. Against GIN and GPS, the mean model needs fewer decisions on 65–79% of instances on every set. Against XOR-aware and random features it wins on most sets too, but CRYPTO(18) is a coin flip:</p>
+  <div class="tbl"><table>
+    <tr><th>Mean wins vs</th><th class="num">GIN</th><th class="num">GPS</th><th class="num">XOR</th><th class="num">RNI</th></tr>
+    <tr><td>C(20)</td><td class="num">74%<br><small>p 1×10⁻⁸</small></td><td class="num">71%<br><small>p 1×10⁻⁵</small></td><td class="num">66%<br><small>p 4×10⁻⁴</small></td><td class="num">64%<br><small>p 0.007</small></td></tr>
+    <tr><td>C(18)</td><td class="num">71%<br><small>p 3×10⁻⁵</small></td><td class="num">65%<br><small>p 0.004</small></td><td class="num">48%<br><small>p 0.99</small></td><td class="num">49%<br><small>p 0.72</small></td></tr>
+    <tr><td>C(15)</td><td class="num">74%<br><small>p 1×10⁻⁷</small></td><td class="num">79%<br><small>p 7×10⁻⁹</small></td><td class="num">67%<br><small>p 0.003</small></td><td class="num">62%<br><small>p 0.009</small></td></tr>
+    <tr><td>C(12)</td><td class="num">72%<br><small>p 3×10⁻⁵</small></td><td class="num">77%<br><small>p 1×10⁻⁶</small></td><td class="num">78%<br><small>p 3×10⁻⁸</small></td><td class="num">65%<br><small>p 0.005</small></td></tr>
+    <tr><td>C(10)</td><td class="num">76%<br><small>p 1×10⁻⁶</small></td><td class="num">78%<br><small>p 2×10⁻⁸</small></td><td class="num">79%<br><small>p 6×10⁻¹⁰</small></td><td class="num">60%<br><small>p 0.19</small></td></tr>
+  </table></div>
+  <p>Share of the 100 test instances per set (solver seed 1) where the mean model needs fewer decisions than GIN, GPS + LapPE, XOR-aware (XOR) or random features (RNI), with the paired Wilcoxon p-value on log decisions; both are averaged over the 3 training seeds. The p-values are not corrected for the 20 comparisons: at a Bonferroni threshold of 0.0025, the whole random-features column and the CRYPTO(18) results against GPS and XOR-aware are not significant.</p>
+  <p>Fewer decisions only count if they buy wall-clock time, and the guide has to pay for its own forward pass. It does, comfortably: counting the GNN's forward pass (0.12–0.19 s on one CPU thread), the mean model still makes Glucose 1.8–4.8× faster end to end.</p>
+  <div class="tbl"><table>
+    <tr><th>Seconds</th><th class="num">Plain</th><th class="num">Solve</th><th class="num">+ GNN</th><th class="num">= Total</th><th class="num">Speedup</th></tr>
+    <tr><td>C(20)</td><td class="num">0.92</td><td class="num">0.17</td><td class="num">0.12</td><td class="num">0.29</td><td class="num">3.2×</td></tr>
+    <tr><td>C(18)</td><td class="num">2.14</td><td class="num">0.26</td><td class="num">0.19</td><td class="num">0.45</td><td class="num">4.8×</td></tr>
+    <tr><td>C(15)</td><td class="num">5.47</td><td class="num">2.07</td><td class="num">0.18</td><td class="num">2.25</td><td class="num">2.4×</td></tr>
+    <tr><td>C(12)</td><td class="num">25.5</td><td class="num">14.0</td><td class="num">0.19</td><td class="num">14.2</td><td class="num">1.8×</td></tr>
+    <tr><td>C(10)</td><td class="num">137.8</td><td class="num">60.2</td><td class="num">0.14</td><td class="num">60.4</td><td class="num">2.3×</td></tr>
+  </table></div>
+  <p>Wall-clock seconds for plain Glucose, for the guided solve alone, for the GNN forward pass, and for the guided total (solve + GNN); speedup is plain over total. Mean model (training seed 0, \(\alpha = 30\)) on a Mac running 12 solver processes in parallel; the GNN forward pass ran on one CPU thread at batch size 1. The CRYPTO(18)–(12) timings ran while the machine was otherwise loaded, and plain CRYPTO(10) includes 3 runs stopped at the 900 s limit, which understates plain Glucose's time there.</p>
   <p class="after">So a better core predictor is not a better guide. What the solver uses is the <em>order</em> of the top-ranked variables, and that order saturates at the mean layer: extra expressivity, and the algebraic graph, move prediction by a decimal and the solver not at all.</p>
 
   <h3 id="s8-3">8.3 Supervised labels vs. RLAF's reinforcement learning</h3>
   <p>The UNSAT-core label is a <em>proxy</em> for what RLAF optimises directly: fewer solver decisions. How much does the proxy give up? I ran a short 200-iteration GRPO run (RLAF's own reward) on the mean and GIN backbones, plus a mean policy fine-tuned on the harder CRYPTO(15) instances. These are single-policy runs, not 3-seed averages, so read them as a direction, not a decimal.</p>
+  <p>The reward signal works fast (Figure 14): within 5 GRPO iterations both policies cut validation decisions about tenfold, and by iteration 30 both are below the best supervised model.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 650 300" role="img" aria-label="Validation decisions of the two RL policies fall from about 15,300 to about 1,000 in 200 GRPO iterations, passing the supervised mean model (1,321) at iteration 10 for GIN and 30 for mean">
+      <line class="grid" x1="70" y1="236" x2="470" y2="236"/>
+      <text class="e lbl" x="62" y="236">1,000</text>
+      <line class="grid" x1="70" y1="193" x2="470" y2="193"/>
+      <text class="e lbl" x="62" y="193">2,000</text>
+      <line class="grid" x1="70" y1="136" x2="470" y2="136"/>
+      <text class="e lbl" x="62" y="136">5,000</text>
+      <line class="grid" x1="70" y1="93" x2="470" y2="93"/>
+      <text class="e lbl" x="62" y="93">10,000</text>
+      <line class="grid" x1="70" y1="50" x2="470" y2="50"/>
+      <text class="e lbl" x="62" y="50">20,000</text>
+      <path class="lnM dash" d="M70,66.6H470"><title>plain Glucose: 15,304 decisions</title></path>
+      <text class="s lbl" x="478" y="67">plain Glucose 15,304</text>
+      <path class="lnM dash" d="M70,166.4H470"><title>random weights: 3,073 decisions</title></path>
+      <text class="s lbl" x="478" y="166">random weights 3,073</text>
+      <path class="lnM dash" d="M70,218.8H470"><title>supervised mean: 1,321 decisions</title></path>
+      <text class="s lbl" x="478" y="219">supervised mean 1,321</text>
+      <line x1="250" x2="272" y1="86" y2="86" stroke="#5b4bc4" stroke-width="2.2"/>
+      <text class="s lbl" x="278" y="86">RL mean, final 1,020</text>
+      <line x1="250" x2="272" y1="104" y2="104" stroke="#56636e" stroke-width="1.6"/>
+      <text class="s lbl" x="278" y="104">RL GIN, final 1,083</text>
+      <polyline fill="none" stroke="#56636e" stroke-width="1.6" points="70.0,66.6 80.0,211.4 90.0,218.9 100.0,220.0 110.0,220.4 120.0,220.6 130.0,221.9 140.0,222.9 150.0,223.3 160.0,224.4 170.0,224.0 180.0,225.8 190.0,227.4 200.0,227.4 210.0,228.1 220.0,230.3 230.0,231.1 240.0,218.2 250.0,219.6 260.0,219.3 270.0,222.0 280.0,222.5 290.0,226.1 300.0,226.2 310.0,226.2 320.0,228.4 330.0,229.0 340.0,230.8 350.0,231.9 360.0,232.2 370.0,232.8 380.0,231.8 390.0,234.0 400.0,233.0 410.0,233.2 420.0,232.1 430.0,231.6 440.0,231.6 450.0,230.3 460.0,231.2"/>
+      <circle cx="70.0" cy="66.6" r="2.6" fill="#56636e"><title>RL GIN, iteration 0: 15,308 decisions</title></circle>
+      <circle cx="80.0" cy="211.4" r="2.6" fill="#56636e"><title>RL GIN, iteration 5: 1,488 decisions</title></circle>
+      <circle cx="90.0" cy="218.9" r="2.6" fill="#56636e"><title>RL GIN, iteration 10: 1,319 decisions</title></circle>
+      <circle cx="100.0" cy="220.0" r="2.6" fill="#56636e"><title>RL GIN, iteration 15: 1,297 decisions</title></circle>
+      <circle cx="110.0" cy="220.4" r="2.6" fill="#56636e"><title>RL GIN, iteration 20: 1,288 decisions</title></circle>
+      <circle cx="120.0" cy="220.6" r="2.6" fill="#56636e"><title>RL GIN, iteration 25: 1,284 decisions</title></circle>
+      <circle cx="130.0" cy="221.9" r="2.6" fill="#56636e"><title>RL GIN, iteration 30: 1,258 decisions</title></circle>
+      <circle cx="140.0" cy="222.9" r="2.6" fill="#56636e"><title>RL GIN, iteration 35: 1,237 decisions</title></circle>
+      <circle cx="150.0" cy="223.3" r="2.6" fill="#56636e"><title>RL GIN, iteration 40: 1,230 decisions</title></circle>
+      <circle cx="160.0" cy="224.4" r="2.6" fill="#56636e"><title>RL GIN, iteration 45: 1,207 decisions</title></circle>
+      <circle cx="170.0" cy="224.0" r="2.6" fill="#56636e"><title>RL GIN, iteration 50: 1,217 decisions</title></circle>
+      <circle cx="180.0" cy="225.8" r="2.6" fill="#56636e"><title>RL GIN, iteration 55: 1,181 decisions</title></circle>
+      <circle cx="190.0" cy="227.4" r="2.6" fill="#56636e"><title>RL GIN, iteration 60: 1,151 decisions</title></circle>
+      <circle cx="200.0" cy="227.4" r="2.6" fill="#56636e"><title>RL GIN, iteration 65: 1,151 decisions</title></circle>
+      <circle cx="210.0" cy="228.1" r="2.6" fill="#56636e"><title>RL GIN, iteration 70: 1,139 decisions</title></circle>
+      <circle cx="220.0" cy="230.3" r="2.6" fill="#56636e"><title>RL GIN, iteration 75: 1,099 decisions</title></circle>
+      <circle cx="230.0" cy="231.1" r="2.6" fill="#56636e"><title>RL GIN, iteration 80: 1,085 decisions</title></circle>
+      <circle cx="240.0" cy="218.2" r="2.6" fill="#56636e"><title>RL GIN, iteration 85: 1,334 decisions</title></circle>
+      <circle cx="250.0" cy="219.6" r="2.6" fill="#56636e"><title>RL GIN, iteration 90: 1,304 decisions</title></circle>
+      <circle cx="260.0" cy="219.3" r="2.6" fill="#56636e"><title>RL GIN, iteration 95: 1,312 decisions</title></circle>
+      <circle cx="270.0" cy="222.0" r="2.6" fill="#56636e"><title>RL GIN, iteration 100: 1,255 decisions</title></circle>
+      <circle cx="280.0" cy="222.5" r="2.6" fill="#56636e"><title>RL GIN, iteration 105: 1,246 decisions</title></circle>
+      <circle cx="290.0" cy="226.1" r="2.6" fill="#56636e"><title>RL GIN, iteration 110: 1,176 decisions</title></circle>
+      <circle cx="300.0" cy="226.2" r="2.6" fill="#56636e"><title>RL GIN, iteration 115: 1,172 decisions</title></circle>
+      <circle cx="310.0" cy="226.2" r="2.6" fill="#56636e"><title>RL GIN, iteration 120: 1,174 decisions</title></circle>
+      <circle cx="320.0" cy="228.4" r="2.6" fill="#56636e"><title>RL GIN, iteration 125: 1,132 decisions</title></circle>
+      <circle cx="330.0" cy="229.0" r="2.6" fill="#56636e"><title>RL GIN, iteration 130: 1,121 decisions</title></circle>
+      <circle cx="340.0" cy="230.8" r="2.6" fill="#56636e"><title>RL GIN, iteration 135: 1,089 decisions</title></circle>
+      <circle cx="350.0" cy="231.9" r="2.6" fill="#56636e"><title>RL GIN, iteration 140: 1,071 decisions</title></circle>
+      <circle cx="360.0" cy="232.2" r="2.6" fill="#56636e"><title>RL GIN, iteration 145: 1,066 decisions</title></circle>
+      <circle cx="370.0" cy="232.8" r="2.6" fill="#56636e"><title>RL GIN, iteration 150: 1,055 decisions</title></circle>
+      <circle cx="380.0" cy="231.8" r="2.6" fill="#56636e"><title>RL GIN, iteration 155: 1,072 decisions</title></circle>
+      <circle cx="390.0" cy="234.0" r="2.6" fill="#56636e"><title>RL GIN, iteration 160: 1,034 decisions</title></circle>
+      <circle cx="400.0" cy="233.0" r="2.6" fill="#56636e"><title>RL GIN, iteration 165: 1,051 decisions</title></circle>
+      <circle cx="410.0" cy="233.2" r="2.6" fill="#56636e"><title>RL GIN, iteration 170: 1,048 decisions</title></circle>
+      <circle cx="420.0" cy="232.1" r="2.6" fill="#56636e"><title>RL GIN, iteration 175: 1,068 decisions</title></circle>
+      <circle cx="430.0" cy="231.6" r="2.6" fill="#56636e"><title>RL GIN, iteration 180: 1,076 decisions</title></circle>
+      <circle cx="440.0" cy="231.6" r="2.6" fill="#56636e"><title>RL GIN, iteration 185: 1,075 decisions</title></circle>
+      <circle cx="450.0" cy="230.3" r="2.6" fill="#56636e"><title>RL GIN, iteration 190: 1,098 decisions</title></circle>
+      <circle cx="460.0" cy="231.2" r="2.6" fill="#56636e"><title>RL GIN, iteration 195: 1,083 decisions</title></circle>
+      <polyline fill="none" stroke="#5b4bc4" stroke-width="2.2" points="70.0,66.2 80.0,211.4 90.0,210.1 100.0,210.9 110.0,205.9 120.0,212.5 130.0,219.2 140.0,220.1 150.0,220.2 160.0,223.0 170.0,223.9 180.0,224.7 190.0,224.0 200.0,225.7 210.0,226.4 220.0,227.2 230.0,227.2 240.0,227.3 250.0,229.2 260.0,230.6 270.0,231.1 280.0,232.0 290.0,232.5 300.0,232.2 310.0,232.3 320.0,233.3 330.0,231.9 340.0,228.7 350.0,229.3 360.0,231.5 370.0,231.8 380.0,232.1 390.0,232.3 400.0,232.4 410.0,232.4 420.0,233.7 430.0,234.2 440.0,234.1 450.0,234.5 460.0,234.9"/>
+      <circle cx="70.0" cy="66.2" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 0: 15,410 decisions</title></circle>
+      <circle cx="80.0" cy="211.4" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 5: 1,489 decisions</title></circle>
+      <circle cx="90.0" cy="210.1" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 10: 1,521 decisions</title></circle>
+      <circle cx="100.0" cy="210.9" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 15: 1,502 decisions</title></circle>
+      <circle cx="110.0" cy="205.9" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 20: 1,627 decisions</title></circle>
+      <circle cx="120.0" cy="212.5" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 25: 1,462 decisions</title></circle>
+      <circle cx="130.0" cy="219.2" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 30: 1,314 decisions</title></circle>
+      <circle cx="140.0" cy="220.1" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 35: 1,295 decisions</title></circle>
+      <circle cx="150.0" cy="220.2" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 40: 1,293 decisions</title></circle>
+      <circle cx="160.0" cy="223.0" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 45: 1,236 decisions</title></circle>
+      <circle cx="170.0" cy="223.9" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 50: 1,218 decisions</title></circle>
+      <circle cx="180.0" cy="224.7" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 55: 1,202 decisions</title></circle>
+      <circle cx="190.0" cy="224.0" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 60: 1,216 decisions</title></circle>
+      <circle cx="200.0" cy="225.7" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 65: 1,183 decisions</title></circle>
+      <circle cx="210.0" cy="226.4" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 70: 1,171 decisions</title></circle>
+      <circle cx="220.0" cy="227.2" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 75: 1,154 decisions</title></circle>
+      <circle cx="230.0" cy="227.2" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 80: 1,155 decisions</title></circle>
+      <circle cx="240.0" cy="227.3" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 85: 1,153 decisions</title></circle>
+      <circle cx="250.0" cy="229.2" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 90: 1,118 decisions</title></circle>
+      <circle cx="260.0" cy="230.6" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 95: 1,092 decisions</title></circle>
+      <circle cx="270.0" cy="231.1" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 100: 1,085 decisions</title></circle>
+      <circle cx="280.0" cy="232.0" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 105: 1,068 decisions</title></circle>
+      <circle cx="290.0" cy="232.5" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 110: 1,061 decisions</title></circle>
+      <circle cx="300.0" cy="232.2" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 115: 1,066 decisions</title></circle>
+      <circle cx="310.0" cy="232.3" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 120: 1,063 decisions</title></circle>
+      <circle cx="320.0" cy="233.3" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 125: 1,048 decisions</title></circle>
+      <circle cx="330.0" cy="231.9" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 130: 1,070 decisions</title></circle>
+      <circle cx="340.0" cy="228.7" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 135: 1,127 decisions</title></circle>
+      <circle cx="350.0" cy="229.3" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 140: 1,117 decisions</title></circle>
+      <circle cx="360.0" cy="231.5" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 145: 1,078 decisions</title></circle>
+      <circle cx="370.0" cy="231.8" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 150: 1,072 decisions</title></circle>
+      <circle cx="380.0" cy="232.1" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 155: 1,066 decisions</title></circle>
+      <circle cx="390.0" cy="232.3" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 160: 1,064 decisions</title></circle>
+      <circle cx="400.0" cy="232.4" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 165: 1,061 decisions</title></circle>
+      <circle cx="410.0" cy="232.4" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 170: 1,062 decisions</title></circle>
+      <circle cx="420.0" cy="233.7" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 175: 1,041 decisions</title></circle>
+      <circle cx="430.0" cy="234.2" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 180: 1,032 decisions</title></circle>
+      <circle cx="440.0" cy="234.1" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 185: 1,033 decisions</title></circle>
+      <circle cx="450.0" cy="234.5" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 190: 1,026 decisions</title></circle>
+      <circle cx="460.0" cy="234.9" r="2.6" fill="#5b4bc4"><title>RL mean, iteration 195: 1,020 decisions</title></circle>
+      <text class="s lbl" x="80" y="86">untrained policy ≈ plain</text>
+      <text class="c lbl" x="70" y="270">0</text>
+      <text class="c lbl" x="170" y="270">50</text>
+      <text class="c lbl" x="270" y="270">100</text>
+      <text class="c lbl" x="370" y="270">150</text>
+      <text class="c lbl" x="470" y="270">200</text>
+      <text class="c lbl" x="270" y="292">GRPO iteration (validation every 5)</text>
+    </svg>
+    <figcaption><b>Figure 14.</b> Mean solver decisions on the 200 CRYPTO(22) validation instances during the short RL runs (one training seed each, log scale). Both policies cut decisions about 10× within the first 5 iterations and drop below the best supervised model (the 3-seed supervised mean GNN, lowest dashed line) at iteration 10 (GIN, by a hair) and 30 (mean), ending near 1,000–1,100. The mean policy is still drifting down at the last validation (iteration 195), so the runs had not clearly converged. Source: <code>runs/rl_mean_s0</code>, <code>runs/rl_gin_s0</code> (<code>val_history.csv</code>); references from <code>results/alpha_val22</code>. Image by author.</figcaption>
+  </figure>
   <div class="tbl"><table>
     <tr><th>Decisions vs plain (mean ratio)</th><th class="num">C(20)</th><th class="num">C(18)</th><th class="num">C(15)</th><th class="num">C(12)</th><th class="num">C(10)</th></tr>
-    <tr><td><b>Supervised mean</b> (best SL guide)</td><td class="num">0.11×</td><td class="num">0.18×</td><td class="num">0.45×</td><td class="num">0.63×</td><td class="num">0.58×</td></tr>
+    <tr><td><b>Supervised mean</b> (best SL guide)</td><td class="num">0.11×</td><td class="num">0.18×</td><td class="num">0.45×</td><td class="num">0.64×</td><td class="num">0.58×</td></tr>
     <tr><td>RL mean (200 iters)</td><td class="num">0.08×</td><td class="num">0.13×</td><td class="num">0.37×</td><td class="num">0.58×</td><td class="num">0.67×</td></tr>
     <tr><td>RL GIN (200 iters)</td><td class="num">0.08×</td><td class="num">0.14×</td><td class="num">0.40×</td><td class="num">0.61×</td><td class="num">0.69×</td></tr>
     <tr class="hi"><td><b>RL mean, fine-tuned on C(15)</b> (best guide overall)</td><td class="num">0.08×</td><td class="num">0.12×</td><td class="num">0.30×</td><td class="num">0.42×</td><td class="num">0.44×</td></tr>
   </table></div>
+  <figure class="fig">
+    <svg viewBox="0 0 650 300" role="img" aria-label="Decisions vs plain Glucose on the five test sets: random weights stop helping by CRYPTO(12); the generic RL policy leads the supervised mean model on easier sets but falls behind on CRYPTO(10); the RL policy fine-tuned on CRYPTO(15) is lowest on every hard set, 0.44x on CRYPTO(10)">
+      <line class="grid" x1="90" y1="250" x2="442" y2="250"/>
+      <text class="e lbl" x="80" y="250">0.00×</text>
+      <line class="grid" x1="90" y1="202" x2="442" y2="202"/>
+      <text class="e lbl" x="80" y="202">0.25×</text>
+      <line class="grid" x1="90" y1="155" x2="442" y2="155"/>
+      <text class="e lbl" x="80" y="155">0.50×</text>
+      <line class="grid" x1="90" y1="107" x2="442" y2="107"/>
+      <text class="e lbl" x="80" y="107">0.75×</text>
+      <path class="ln" d="M90,59H442"/>
+      <text class="e lbl" x="80" y="59">1.00×</text>
+      <text class="s lbl" x="96" y="49">plain Glucose (no help)</text>
+      <polyline fill="none" stroke="#56636e" stroke-width="1.6" stroke-dasharray="5 4" points="90,203.6 178,173.7 266,88.6 354,57.2 442,77.5"/>
+      <circle cx="90" cy="203.6" r="4" fill="#56636e" stroke="#fff" stroke-width="1.5"><title>random weights, CRYPTO(20): 0.243× plain</title></circle>
+      <circle cx="178" cy="173.7" r="4" fill="#56636e" stroke="#fff" stroke-width="1.5"><title>random weights, CRYPTO(18): 0.400× plain</title></circle>
+      <circle cx="266" cy="88.6" r="4" fill="#56636e" stroke="#fff" stroke-width="1.5"><title>random weights, CRYPTO(15): 0.845× plain</title></circle>
+      <circle cx="354" cy="57.2" r="4" fill="#56636e" stroke="#fff" stroke-width="1.5"><title>random weights, CRYPTO(12): 1.010× plain</title></circle>
+      <circle cx="442" cy="77.5" r="4" fill="#56636e" stroke="#fff" stroke-width="1.5"><title>random weights, CRYPTO(10): 0.904× plain</title></circle>
+      <polyline fill="none" stroke="#00939a" stroke-width="2.2" points="90,229.5 178,215.5 266,164.0 354,128.3 442,139.8"/>
+      <circle cx="90" cy="229.5" r="4" fill="#00939a" stroke="#fff" stroke-width="1.5"><title>supervised mean, CRYPTO(20): 0.108× plain</title></circle>
+      <circle cx="178" cy="215.5" r="4" fill="#00939a" stroke="#fff" stroke-width="1.5"><title>supervised mean, CRYPTO(18): 0.181× plain</title></circle>
+      <circle cx="266" cy="164.0" r="4" fill="#00939a" stroke="#fff" stroke-width="1.5"><title>supervised mean, CRYPTO(15): 0.450× plain</title></circle>
+      <circle cx="354" cy="128.3" r="4" fill="#00939a" stroke="#fff" stroke-width="1.5"><title>supervised mean, CRYPTO(12): 0.638× plain</title></circle>
+      <circle cx="442" cy="139.8" r="4" fill="#00939a" stroke="#fff" stroke-width="1.5"><title>supervised mean, CRYPTO(10): 0.577× plain</title></circle>
+      <polyline fill="none" stroke="#5b4bc4" stroke-width="2.2" points="90,234.7 178,225.2 266,179.4 354,139.3 442,122.1"/>
+      <circle cx="90" cy="234.7" r="4" fill="#5b4bc4" stroke="#fff" stroke-width="1.5"><title>RL mean, CRYPTO(20): 0.08× plain</title></circle>
+      <circle cx="178" cy="225.2" r="4" fill="#5b4bc4" stroke="#fff" stroke-width="1.5"><title>RL mean, CRYPTO(18): 0.13× plain</title></circle>
+      <circle cx="266" cy="179.4" r="4" fill="#5b4bc4" stroke="#fff" stroke-width="1.5"><title>RL mean, CRYPTO(15): 0.37× plain</title></circle>
+      <circle cx="354" cy="139.3" r="4" fill="#5b4bc4" stroke="#fff" stroke-width="1.5"><title>RL mean, CRYPTO(12): 0.58× plain</title></circle>
+      <circle cx="442" cy="122.1" r="4" fill="#5b4bc4" stroke="#fff" stroke-width="1.5"><title>RL mean, CRYPTO(10): 0.67× plain</title></circle>
+      <polyline fill="none" stroke="#a24a1f" stroke-width="2.8" points="90,234.7 178,227.1 266,192.7 354,169.8 442,166.0"/>
+      <circle cx="90" cy="234.7" r="4" fill="#a24a1f" stroke="#fff" stroke-width="1.5"><title>RL mean, fine-tuned on CRYPTO(15), CRYPTO(20): 0.08× plain</title></circle>
+      <circle cx="178" cy="227.1" r="4" fill="#a24a1f" stroke="#fff" stroke-width="1.5"><title>RL mean, fine-tuned on CRYPTO(15), CRYPTO(18): 0.12× plain</title></circle>
+      <circle cx="266" cy="192.7" r="4" fill="#a24a1f" stroke="#fff" stroke-width="1.5"><title>RL mean, fine-tuned on CRYPTO(15), CRYPTO(15): 0.30× plain</title></circle>
+      <circle cx="354" cy="169.8" r="4" fill="#a24a1f" stroke="#fff" stroke-width="1.5"><title>RL mean, fine-tuned on CRYPTO(15), CRYPTO(12): 0.42× plain</title></circle>
+      <circle cx="442" cy="166.0" r="4" fill="#a24a1f" stroke="#fff" stroke-width="1.5"><title>RL mean, fine-tuned on CRYPTO(15), CRYPTO(10): 0.44× plain</title></circle>
+      <line x1="450" x2="464" y1="77.5" y2="77.5" stroke="#56636e" stroke-width="1.6" stroke-dasharray="3 2"/>
+      <text class="s lbl" x="470" y="77">random weights 0.90×</text>
+      <line x1="450" x2="464" y1="139.8" y2="139.8" stroke="#00939a" stroke-width="2.2"/>
+      <text class="s lbl" x="470" y="140">supervised mean 0.58×</text>
+      <line x1="450" x2="464" y1="122.1" y2="122.1" stroke="#5b4bc4" stroke-width="2.2"/>
+      <text class="s lbl" x="470" y="122">RL mean 0.67×</text>
+      <line x1="450" x2="464" y1="166.0" y2="166.0" stroke="#a24a1f" stroke-width="2.8"/>
+      <text class="s lbl" x="470" y="166">RL fine-tuned 0.44×</text>
+      <text class="c lbl" x="90" y="270">CRYPTO(20)</text>
+      <text class="c lbl" x="178" y="270">CRYPTO(18)</text>
+      <text class="c lbl" x="266" y="270">CRYPTO(15)</text>
+      <text class="c lbl" x="354" y="270">CRYPTO(12)</text>
+      <text class="c lbl" x="442" y="270">CRYPTO(10)</text>
+      <text class="c lbl" x="266" y="292">test set (fewer known key bits = harder →)</text>
+    </svg>
+    <figcaption><b>Figure 15.</b> Mean decisions vs plain Glucose on the five test sets (lower is better). Random weights stop helping by CRYPTO(12). The generic RL policy leads the supervised mean model on the easier sets but falls behind it on CRYPTO(10); the policy fine-tuned on CRYPTO(15) is the lowest on every hard set. RL values are the table above. Source: <code>results/{harness_test20,test18,test15,test12,test10}</code>, <code>results/rlcmp_test*</code>. Image by author.</figcaption>
+  </figure>
   <p>Three things stand out. First, <b>RL does beat the supervised proxy</b> where both work well — about a quarter fewer decisions on CRYPTO(20), 0.08× against 0.11× — and fine-tuning on harder instances widens the gap to a third on the mid-hard sets (0.30× against 0.45× on CRYPTO(15)). A label is cheaper than a reward, but it is not free.</p>
-  <p>Second, and the point of this post, <b>RL does not change the architecture verdict</b>: the GIN policy tracks the mean policy within a few percent on every set, exactly as the supervised GIN tracked the supervised mean. Whichever training method is used, the plain mean backbone guides as well as the more expressive one.</p>
-  <p>Third, and the most important for a real attack, the hardest set flips the picture: the generic RL policies fall <em>behind</em> the supervised mean (0.67× and 0.69× against 0.58×), so a short, generically-trained RL run does not transfer to the very hardest instances. The exception is the policy fine-tuned on harder CRYPTO(15) instances — it stays the best guide of all on every hard set, down to 0.44× on CRYPTO(10). The lesson is that <em>what you train on</em> is decisive: RLAF already helps, and fine-tuning it on harder instances is what pulls ahead on the hardest sets.</p>
+  <p>Second, and the point of this post, <b>RL does not change the architecture verdict</b>: the GIN policy stays within 0.03× of the mean policy on every set, level or slightly behind, exactly as the supervised GIN tracked the supervised mean. Whichever training method is used, the plain mean backbone guides as well as the more expressive one.</p>
+  <p>Third, and the most important for a real attack, the hardest set flips the picture: the generic RL policies fall <em>behind</em> the supervised mean (0.67× and 0.69× against 0.58×; Figure 15), so a short, generically-trained RL run does not transfer to the very hardest instances. The exception is the policy fine-tuned on harder CRYPTO(15) instances — it stays the best guide of all on every hard set, down to 0.44× on CRYPTO(10). The lesson is that <em>what you train on</em> is decisive: RLAF already helps, and fine-tuning it on harder instances is what pulls ahead on the hardest sets.</p>
 </section>
 <section class="lesson" id="s9">
   <div class="eyebrow">Part 9</div>
   <h2>What I learned</h2>
   <ol class="body">
     <li><b>The training method and the data it trains on were the biggest lever.</b> Reinforcement learning (RLAF) beat the supervised proxy where both work, and an RL policy <em>fine-tuned on harder instances</em> was the best guide of all — down to 0.44× of plain Glucose on the hardest set, CRYPTO(10), where every other model sat at 0.58× or worse (<a href="#s8-3">Part 8.3</a>). What you train on, and how, moved the solver far more than any change to the network.</li>
-    <li><b>Neither architecture nor source graph helped.</b> No more expressive architecture — GIN, GPS, random features — and no different source graph — the XOR-aware or the ANF algebraic graph — beat the plain mean layer on the CNF graph; mean was the best supervised guide on every set, by 2–7%, and under RL a GIN policy only matched it. The clause graph was never what limited the guide, exactly as the 14-second 1-WL check predicted.</li>
+    <li><b>Neither architecture nor source graph helped.</b> No more expressive architecture — GIN, GPS, random features — and no different source graph — the XOR-aware or the ANF algebraic graph — beat the plain mean layer on the CNF graph; mean was the best (or tied-best) supervised guide on every set, with the others needing up to 6% more decisions, and under RL a GIN policy only matched it. The clause graph was never what limited the guide, exactly as the 14-second 1-WL check predicted.</li>
     <li><b>Find the real baseline first.</b> A random variable order already removes about three quarters of the solver's work on these instances, so a learned guide has to beat random weights, not the default order.</li>
     <li><b>A guide is a ranking.</b> The order of the weights is what helps. With ties broken by variable number, even perfect labels did worse than random weights.</li>
     <li><b>Run 1-WL before paying for expressivity.</b> A 14-second colour-refinement run showed that a plain message-passing GNN already separates every variable the solver branches on. Any GNN-for-SAT project can run the same cheap check before training.</li>
