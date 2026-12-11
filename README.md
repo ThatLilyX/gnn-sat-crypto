@@ -1,4 +1,4 @@
-# What Speeds up a SAT Solver Most on Cryptanalysis Instances - a More Expressive GNN, a Different Source Graph, or RLAF Training? (CS224W, Fall 2026)
+# GNN architectures w/ RLAF for SAT-solver guidance on HiTag2 cryptanalysis (CS224W, Fall 2026)
 
 Lihua (Lily) Xiong's Stanford CS224W course project. It asks whether a **supervised** GNN — trained
 to predict which variables sit in a proof's UNSAT core — can guide the Glucose SAT solver on HiTag2
@@ -10,6 +10,8 @@ Built on **RLAF** by Jan Tönshoff and Martin Grohe, *Learning from Algorithm Fe
 Solver Guidance with GNNs* (ICLR 2026, [arXiv:2505.16053](https://arxiv.org/abs/2505.16053)),
 [toenshoff/RLAF](https://github.com/toenshoff/RLAF), MIT license (see `LICENSE`). Upstream history is
 kept on `main`; this project's work is on `variants`.
+
+Blog: [What Speeds up a SAT Solver Most on Cryptanalysis Instances - a More Expressive GNN, a Different Source Graph, or RLAF Training?](https://gnn-sat-crypto-blog.vercel.app/post.html)
 
 ## Repository layout
 
