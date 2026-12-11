@@ -3,7 +3,7 @@
 Lihua (Lily) Xiong's Stanford CS224W course project. It asks whether a **supervised** GNN — trained
 to predict which variables sit in a proof's UNSAT core — can guide the Glucose SAT solver on HiTag2
 key-recovery instances as well as **RLAF**'s reinforcement-learning guidance, and whether more
-expressive GNN designs (architectures, and XOR-aware / ANF source graphs) help. The headline result
+**expressive GNN designs** (architectures, and XOR-aware / ANF source graphs) help. The headline result
 is this **supervised core-prediction vs. RLAF** comparison.
 
 Built on **RLAF** by Jan Tönshoff and Martin Grohe, *Learning from Algorithm Feedback: One-Shot SAT
